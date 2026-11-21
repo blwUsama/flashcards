@@ -123,4 +123,9 @@ describe('CardList', () => {
     expect(req.request.body).toEqual({ question: '', answer: 'A1', imagePath: '/api/images/a.png' });
     req.flush(makeCard({ id: 1, question: '', imagePath: '/api/images/a.png' }));
   });
+
+  it('shows the question image in the list', async () => {
+    const el = await render([makeCard({ id: 1, question: '', imagePath: '/api/images/a.png' })]);
+    expect(el.querySelector('li img')?.getAttribute('src')).toBe('/api/images/a.png');
+  });
 });

@@ -88,4 +88,12 @@ describe('Quiz', () => {
     const { el } = await render(makeCards(SESSION_SIZE + 5));
     expect(el.textContent).toContain(`Card 1 of ${SESSION_SIZE}`);
   });
+
+  it('shows the question image for image cards', async () => {
+    const { el, click } = await render([makeCard({ id: 1, question: '', imagePath: '/api/images/bird.png' })]);
+    expect(el.querySelector('img')?.getAttribute('src')).toBe('/api/images/bird.png');
+    expect(el.textContent).not.toContain('A1');
+    await click('Show answer');
+    expect(el.textContent).toContain('A1');
+  });
 });
