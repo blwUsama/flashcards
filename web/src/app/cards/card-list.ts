@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ImagePicker } from '../images/image-picker';
 import { Category } from '../categories/category';
 import { CategoriesService } from '../categories/categories.service';
+import { flattenTree } from '../categories/tree';
 import { Card } from './card';
 import { CardsService } from './cards.service';
 
@@ -16,6 +17,13 @@ export class CardList {
   private readonly categoriesService = inject(CategoriesService);
 
   protected readonly categories = signal<Category[]>([]);
+  /** Picker options in tree order, indented by depth. */
+  protected readonly categoryOptions = computed(() =>
+    flattenTree(this.categories()).map((row) => ({
+      id: row.category.id,
+      label: '\u00a0\u00a0\u00a0'.repeat(row.depth) + row.category.name,
+    })),
+  );
   private readonly categoryNames = computed(
     () => new Map(this.categories().map((c) => [c.id, c.name])),
   );

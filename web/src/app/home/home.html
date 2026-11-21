@@ -25,9 +25,11 @@
   @if (categories().length) {
     <h2 class="mt-8 mb-3 text-lg font-semibold">Categories</h2>
     <ul class="space-y-2">
-      @for (category of categories(); track category.id) {
+      @for (row of categories(); track row.category.id) {
+        @let category = row.category;
         <li
           class="flex items-center justify-between gap-4 rounded-lg border border-gray-200 bg-white p-4"
+          [style.margin-left.rem]="row.depth * 1.5"
         >
           <div class="min-w-0">
             <p class="font-medium break-words">{{ category.name }}</p>
@@ -35,6 +37,9 @@
               {{ category.dueCount }} due · {{ category.cardCount }}
               {{ category.cardCount === 1 ? 'card' : 'cards' }}
             </p>
+            @if (hasChildren(category.id)) {
+              <p class="text-xs text-gray-400">includes subcategories</p>
+            }
           </div>
           @if (category.dueCount > 0) {
             <a

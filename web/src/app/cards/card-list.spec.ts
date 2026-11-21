@@ -55,7 +55,12 @@ describe('CardList', () => {
 
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     const req = http.expectOne({ method: 'POST', url: '/api/cards' });
-    expect(req.request.body).toEqual({ question: 'New Q', answer: 'New A', imagePath: null, categoryId: null });
+    expect(req.request.body).toEqual({
+      question: 'New Q',
+      answer: 'New A',
+      imagePath: null,
+      categoryId: null,
+    });
     req.flush(makeCard({ id: 1, question: 'New Q', answer: 'New A' }));
     await fixture.whenStable();
 
@@ -84,7 +89,12 @@ describe('CardList', () => {
 
     buttonByText(el, 'Save').click();
     const req = http.expectOne({ method: 'PUT', url: '/api/cards/1' });
-    expect(req.request.body).toEqual({ question: 'Old Q', answer: 'New A', imagePath: null, categoryId: null });
+    expect(req.request.body).toEqual({
+      question: 'Old Q',
+      answer: 'New A',
+      imagePath: null,
+      categoryId: null,
+    });
     req.flush(makeCard({ id: 1, question: 'Old Q', answer: 'New A' }));
     await fixture.whenStable();
 
@@ -95,10 +105,12 @@ describe('CardList', () => {
   it('deletes a card after confirmation', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const fixture = TestBed.createComponent(CardList);
-    http.expectOne('/api/cards').flush([
-      makeCard({ id: 1, question: 'Q1', answer: 'A1' }),
-      makeCard({ id: 2, question: 'Q2', answer: 'A2' }),
-    ]);
+    http
+      .expectOne('/api/cards')
+      .flush([
+        makeCard({ id: 1, question: 'Q1', answer: 'A1' }),
+        makeCard({ id: 2, question: 'Q2', answer: 'A2' }),
+      ]);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
 
@@ -112,7 +124,9 @@ describe('CardList', () => {
 
   it('keeps the image when editing a card that has one', async () => {
     const fixture = TestBed.createComponent(CardList);
-    http.expectOne('/api/cards').flush([makeCard({ id: 1, question: '', imagePath: '/api/images/a.png' })]);
+    http
+      .expectOne('/api/cards')
+      .flush([makeCard({ id: 1, question: '', imagePath: '/api/images/a.png' })]);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
 
@@ -120,7 +134,12 @@ describe('CardList', () => {
     await fixture.whenStable();
     buttonByText(el, 'Save').click();
     const req = http.expectOne({ method: 'PUT', url: '/api/cards/1' });
-    expect(req.request.body).toEqual({ question: '', answer: 'A1', imagePath: '/api/images/a.png', categoryId: null });
+    expect(req.request.body).toEqual({
+      question: '',
+      answer: 'A1',
+      imagePath: '/api/images/a.png',
+      categoryId: null,
+    });
     req.flush(makeCard({ id: 1, question: '', imagePath: '/api/images/a.png' }));
   });
 
@@ -132,7 +151,9 @@ describe('CardList', () => {
   it('saves the chosen category and shows it on the card', async () => {
     const fixture = TestBed.createComponent(CardList);
     http.expectOne('/api/cards').flush([]);
-    http.expectOne('/api/categories').flush([{ id: 7, name: 'Birds', parentId: null, cardCount: 0, dueCount: 0 }]);
+    http
+      .expectOne('/api/categories')
+      .flush([{ id: 7, name: 'Birds', parentId: null, cardCount: 0, dueCount: 0 }]);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
 

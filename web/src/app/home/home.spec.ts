@@ -55,4 +55,22 @@ describe('Home', () => {
     expect(rows).toEqual(['Birds 1 due · 3 cards Study', 'Cars 0 due · 2 cards Nothing due']);
     expect(el.querySelector('li a')?.getAttribute('href')).toBe('/quiz?category=1');
   });
+
+  it('shows subcategories indented under their parent', async () => {
+    const fixture = TestBed.createComponent(Home);
+    http.expectOne('/api/quiz/due').flush([]);
+    http.expectOne('/api/categories').flush([
+      { id: 1, name: 'People in history', parentId: null, cardCount: 22, dueCount: 14 },
+      { id: 2, name: 'Women in history', parentId: 1, cardCount: 12, dueCount: 12 },
+    ]);
+    await fixture.whenStable();
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('li')];
+    expect(rows.map((li) => li.querySelector('p')!.textContent!.trim())).toEqual([
+      'People in history',
+      'Women in history',
+    ]);
+    expect(rows[0].textContent).toContain('includes subcategories');
+    expect(rows[1].textContent).not.toContain('includes subcategories');
+    expect(rows[1].style.marginLeft).toBe('1.5rem');
+  });
 });

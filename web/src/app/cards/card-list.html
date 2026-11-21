@@ -28,8 +28,8 @@
       class="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-blue-500 focus:outline-none"
     >
       <option [ngValue]="null">Uncategorized</option>
-      @for (category of categories(); track category.id) {
-        <option [ngValue]="category.id">{{ category.name }}</option>
+      @for (option of categoryOptions(); track option.id) {
+        <option [ngValue]="option.id">{{ option.label }}</option>
       }
     </select>
   </label>
@@ -75,8 +75,8 @@
               class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 focus:border-blue-500 focus:outline-none"
             >
               <option [ngValue]="null">Uncategorized</option>
-              @for (category of categories(); track category.id) {
-                <option [ngValue]="category.id">{{ category.name }}</option>
+              @for (option of categoryOptions(); track option.id) {
+                <option [ngValue]="option.id">{{ option.label }}</option>
               }
             </select>
             <input
