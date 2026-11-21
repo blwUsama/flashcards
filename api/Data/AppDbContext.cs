@@ -6,6 +6,21 @@ namespace Flashcards.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Card> Cards => Set<Card>();
+    public DbSet<Category> Categories => Set<Category>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Deleting a category is refused while it still has cards or subcategories (checked in the API),
+        // so the database should never cascade-delete anything.
+        modelBuilder.Entity<Card>()
+            .HasOne<Category>().WithMany().HasForeignKey(c => c.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Category>()
+            .HasOne(c => c.Parent).WithMany().HasForeignKey(c => c.ParentId)
+            .OnDelete(DeleteBehavior.Restrict);
+        // Names are unique among siblings.
+        modelBuilder.Entity<Category>().HasIndex(c => new { c.ParentId, c.Name }).IsUnique();
+    }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

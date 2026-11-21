@@ -7,6 +7,8 @@ public class Card
     public required string Answer { get; set; }
     /// <summary>Optional question image, e.g. "/api/images/abc.png". Question text may be empty when set.</summary>
     public string? ImagePath { get; set; }
+    /// <summary>Category the card belongs to; null = uncategorized.</summary>
+    public int? CategoryId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Spaced repetition (SM-2) state
