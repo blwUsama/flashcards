@@ -4,8 +4,27 @@
   <p class="text-gray-500">Loading…</p>
 } @else if (loadFailed()) {
   <p class="text-red-600">Could not load cards. Is the API running?</p>
+} @else if (session().length === 0) {
+  <p class="text-gray-500">
+    No cards yet. <a routerLink="/cards" class="text-blue-600 hover:underline">Add some cards</a> first.
+  </p>
+} @else if (done()) {
+  <div class="rounded-lg border border-gray-200 bg-white p-8 text-center">
+    <p class="text-2xl font-semibold">Done!</p>
+    <p class="mt-2 text-gray-600">
+      You went through {{ session().length }} {{ session().length === 1 ? 'card' : 'cards' }}.
+    </p>
+    <button
+      type="button"
+      (click)="start()"
+      class="mt-6 rounded-md bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700"
+    >
+      Study again
+    </button>
+  </div>
 } @else {
   @if (current(); as card) {
+    <p class="mb-2 text-sm text-gray-500">Card {{ index() + 1 }} of {{ session().length }}</p>
     <div class="rounded-lg border border-gray-200 bg-white p-8 text-center">
       <p class="text-sm uppercase tracking-wide text-gray-500">Question</p>
       <p class="mt-2 text-2xl font-medium break-words">{{ card.question }}</p>
@@ -14,6 +33,13 @@
         <hr class="my-6 border-gray-200" />
         <p class="text-sm uppercase tracking-wide text-gray-500">Answer</p>
         <p class="mt-2 text-2xl font-semibold text-blue-700 break-words">{{ card.answer }}</p>
+        <button
+          type="button"
+          (click)="next()"
+          class="mt-6 rounded-md bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700"
+        >
+          Next
+        </button>
       } @else {
         <button
           type="button"
@@ -24,9 +50,5 @@
         </button>
       }
     </div>
-  } @else {
-    <p class="text-gray-500">
-      No cards yet. <a routerLink="/cards" class="text-blue-600 hover:underline">Add some cards</a> first.
-    </p>
   }
 }
