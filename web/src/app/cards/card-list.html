@@ -1,5 +1,37 @@
 <h2 class="mb-4 text-xl font-semibold">Cards</h2>
 
+<form (ngSubmit)="add()" class="mb-6 space-y-3 rounded-lg border border-gray-200 bg-white p-4">
+  <label class="block">
+    <span class="text-sm font-medium text-gray-700">Question</span>
+    <textarea
+      name="question"
+      rows="2"
+      [(ngModel)]="question"
+      class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+    ></textarea>
+  </label>
+  <label class="block">
+    <span class="text-sm font-medium text-gray-700">Answer</span>
+    <input
+      name="answer"
+      [(ngModel)]="answer"
+      class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+    />
+  </label>
+  <div class="flex items-center gap-3">
+    <button
+      type="submit"
+      [disabled]="!canAdd()"
+      class="rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      Add card
+    </button>
+    @if (saveFailed()) {
+      <span class="text-sm text-red-600">Could not save the card.</span>
+    }
+  </div>
+</form>
+
 @if (loading()) {
   <p class="text-gray-500">Loading…</p>
 } @else if (loadFailed()) {

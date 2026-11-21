@@ -4,3 +4,8 @@ export interface Card {
   answer: string;
   createdAt: string;
 }
+
+export interface CardInput {
+  question: string;
+  answer: string;
+}
