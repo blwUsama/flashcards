@@ -3,3 +3,7 @@
 GET {{host}}/api/health
 
 ###
+
+GET {{host}}/api/cards
+
+###

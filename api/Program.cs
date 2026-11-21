@@ -1,4 +1,5 @@
 using Flashcards.Api.Data;
+using Flashcards.Api.Endpoints;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,5 +22,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapGet("/api/health", () => "ok");
+app.MapCardEndpoints();
 
 app.Run();
