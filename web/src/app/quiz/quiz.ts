@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Card } from '../cards/card';
-import { CardsService } from '../cards/cards.service';
+import { QuizService, Rating } from './quiz.service';
 
 /** Max cards per study session. */
 export const SESSION_SIZE = 10;
@@ -12,8 +12,14 @@ export const SESSION_SIZE = 10;
   templateUrl: './quiz.html',
 })
 export class Quiz {
-  private readonly cardsService = inject(CardsService);
-  private allCards: Card[] = [];
+  private readonly quizService = inject(QuizService);
+
+  protected readonly ratings: { value: Rating; label: string; classes: string }[] = [
+    { value: 'forgot', label: 'Forgot', classes: 'bg-red-600 hover:bg-red-700' },
+    { value: 'hard', label: 'Hard', classes: 'bg-amber-500 hover:bg-amber-600' },
+    { value: 'good', label: 'Good', classes: 'bg-green-600 hover:bg-green-700' },
+    { value: 'easy', label: 'Easy', classes: 'bg-blue-600 hover:bg-blue-700' },
+  ];
 
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
@@ -22,6 +28,8 @@ export class Quiz {
   protected readonly session = signal<Card[]>([]);
   protected readonly index = signal(0);
   protected readonly revealed = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly saveFailed = signal(false);
 
   protected readonly current = computed(() => this.session()[this.index()] ?? null);
   protected readonly done = computed(
@@ -29,10 +37,18 @@ export class Quiz {
   );
 
   constructor() {
-    this.cardsService.list().subscribe({
-      next: (cards) => {
-        this.allCards = cards;
-        this.start();
+    this.start();
+  }
+
+  /** Loads the cards that are due and starts a new session. */
+  protected start() {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.quizService.due().subscribe({
+      next: (due) => {
+        this.session.set(shuffle(due.slice(0, SESSION_SIZE)));
+        this.index.set(0);
+        this.revealed.set(false);
         this.loading.set(false);
       },
       error: () => {
@@ -42,19 +58,26 @@ export class Quiz {
     });
   }
 
-  protected start() {
-    this.session.set(shuffle(this.allCards).slice(0, SESSION_SIZE));
-    this.index.set(0);
-    this.revealed.set(false);
-  }
-
   protected reveal() {
     this.revealed.set(true);
   }
 
-  protected next() {
-    this.index.update((i) => i + 1);
-    this.revealed.set(false);
+  protected rate(rating: Rating) {
+    const card = this.current();
+    if (!card || this.saving()) return;
+    this.saving.set(true);
+    this.saveFailed.set(false);
+    this.quizService.review(card.id, rating).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.index.update((i) => i + 1);
+        this.revealed.set(false);
+      },
+      error: () => {
+        this.saving.set(false);
+        this.saveFailed.set(true);
+      },
+    });
   }
 }
 

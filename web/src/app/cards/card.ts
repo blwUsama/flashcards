@@ -3,6 +3,11 @@ export interface Card {
   question: string;
   answer: string;
   createdAt: string;
+  // Spaced repetition state (managed by the API)
+  repetitions: number;
+  interval: number;
+  ease: number;
+  dueDate: string;
 }
 
 export interface CardInput {

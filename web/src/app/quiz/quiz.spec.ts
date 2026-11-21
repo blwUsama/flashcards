@@ -3,18 +3,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { Card } from '../cards/card';
+import { makeCard } from '../cards/testing';
 import { Quiz, SESSION_SIZE } from './quiz';
 
 describe('Quiz', () => {
   let http: HttpTestingController;
 
-  const makeCards = (n: number): Card[] =>
-    Array.from({ length: n }, (_, i) => ({
-      id: i + 1,
-      question: `Q${i + 1}`,
-      answer: `A${i + 1}`,
-      createdAt: '',
-    }));
+  const makeCards = (n: number): Card[] => Array.from({ length: n }, (_, i) => makeCard({ id: i + 1 }));
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -24,21 +19,27 @@ describe('Quiz', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  async function render(cards: Card[]) {
+  afterEach(() => http.verify());
+
+  async function render(due: Card[]) {
     const fixture = TestBed.createComponent(Quiz);
-    http.expectOne('/api/cards').flush(cards);
+    http.expectOne('/api/quiz/due').flush(due);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const click = async (label: string) => {
       [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === label)!.click();
       await fixture.whenStable();
     };
-    return { el, click };
+    const currentCard = () => {
+      const q = el.querySelector('.text-2xl')!.textContent!.trim();
+      return due.find((c) => c.question === q)!;
+    };
+    return { fixture, el, click, currentCard };
   }
 
-  it('shows an empty state when there are no cards', async () => {
+  it('shows "All caught up" when nothing is due', async () => {
     const { el } = await render([]);
-    expect(el.textContent).toContain('No cards yet.');
+    expect(el.textContent).toContain('All caught up!');
   });
 
   it('hides the answer until "Show answer" is clicked', async () => {
@@ -48,25 +49,39 @@ describe('Quiz', () => {
 
     await click('Show answer');
     expect(el.textContent).toContain('A1');
+    for (const label of ['Forgot', 'Hard', 'Good', 'Easy']) expect(el.textContent).toContain(label);
   });
 
-  it('goes through every card once, then shows the done screen', async () => {
-    const { el, click } = await render(makeCards(3));
-    const seen = new Set<string>();
+  it('sends the rating for each card, then shows the done screen', async () => {
+    const { fixture, el, click, currentCard } = await render(makeCards(2));
 
-    for (let i = 1; i <= 3; i++) {
-      expect(el.textContent).toContain(`Card ${i} of 3`);
-      seen.add(el.querySelector('.text-2xl')!.textContent!.trim());
+    for (const rating of ['good', 'forgot'] as const) {
+      const card = currentCard();
       await click('Show answer');
-      await click('Next');
+      await click(rating === 'good' ? 'Good' : 'Forgot');
+      const req = http.expectOne({ method: 'POST', url: `/api/cards/${card.id}/review` });
+      expect(req.request.body).toEqual({ rating });
+      req.flush(card);
+      await fixture.whenStable();
     }
 
-    expect(seen).toEqual(new Set(['Q1', 'Q2', 'Q3']));
     expect(el.textContent).toContain('Done!');
-    expect(el.textContent).toContain('You went through 3 cards.');
+    expect(el.textContent).toContain('You reviewed 2 cards.');
 
     await click('Study again');
-    expect(el.textContent).toContain('Card 1 of 3');
+    http.expectOne('/api/quiz/due').flush([]);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('All caught up!');
+  });
+
+  it('stays on the card if saving the rating fails', async () => {
+    const { fixture, el, click } = await render(makeCards(1));
+    await click('Show answer');
+    await click('Good');
+    http.expectOne('/api/cards/1/review').flush('boom', { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Could not save your answer.');
+    expect(el.textContent).toContain('Q1');
   });
 
   it(`limits a session to ${SESSION_SIZE} cards`, async () => {

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Card } from './card';
+import { makeCard } from './testing';
 import { CardList } from './card-list';
 
 describe('CardList', () => {
@@ -24,8 +25,8 @@ describe('CardList', () => {
 
   it('shows the cards from the API', async () => {
     const el = await render([
-      { id: 2, question: 'Q2', answer: 'A2', createdAt: '' },
-      { id: 1, question: 'Q1', answer: 'A1', createdAt: '' },
+      makeCard({ id: 2, question: 'Q2', answer: 'A2' }),
+      makeCard({ id: 1, question: 'Q1', answer: 'A1' }),
     ]);
     const items = el.querySelectorAll('li');
     expect(items.length).toBe(2);
@@ -55,7 +56,7 @@ describe('CardList', () => {
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     const req = http.expectOne({ method: 'POST', url: '/api/cards' });
     expect(req.request.body).toEqual({ question: 'New Q', answer: 'New A' });
-    req.flush({ id: 1, question: 'New Q', answer: 'New A', createdAt: '' });
+    req.flush(makeCard({ id: 1, question: 'New Q', answer: 'New A' }));
     await fixture.whenStable();
 
     expect(el.querySelectorAll('li').length).toBe(1);
@@ -69,7 +70,7 @@ describe('CardList', () => {
 
   it('edits a card inline', async () => {
     const fixture = TestBed.createComponent(CardList);
-    http.expectOne('/api/cards').flush([{ id: 1, question: 'Old Q', answer: 'Old A', createdAt: '' }]);
+    http.expectOne('/api/cards').flush([makeCard({ id: 1, question: 'Old Q', answer: 'Old A' })]);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
 
@@ -84,7 +85,7 @@ describe('CardList', () => {
     buttonByText(el, 'Save').click();
     const req = http.expectOne({ method: 'PUT', url: '/api/cards/1' });
     expect(req.request.body).toEqual({ question: 'Old Q', answer: 'New A' });
-    req.flush({ id: 1, question: 'Old Q', answer: 'New A', createdAt: '' });
+    req.flush(makeCard({ id: 1, question: 'Old Q', answer: 'New A' }));
     await fixture.whenStable();
 
     expect(el.querySelector('li')!.textContent).toContain('New A');
@@ -95,8 +96,8 @@ describe('CardList', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const fixture = TestBed.createComponent(CardList);
     http.expectOne('/api/cards').flush([
-      { id: 1, question: 'Q1', answer: 'A1', createdAt: '' },
-      { id: 2, question: 'Q2', answer: 'A2', createdAt: '' },
+      makeCard({ id: 1, question: 'Q1', answer: 'A1' }),
+      makeCard({ id: 2, question: 'Q2', answer: 'A2' }),
     ]);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;

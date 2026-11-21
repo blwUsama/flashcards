@@ -5,14 +5,18 @@
 } @else if (loadFailed()) {
   <p class="text-red-600">Could not load cards. Is the API running?</p>
 } @else if (session().length === 0) {
-  <p class="text-gray-500">
-    No cards yet. <a routerLink="/cards" class="text-blue-600 hover:underline">Add some cards</a> first.
-  </p>
+  <div class="rounded-lg border border-gray-200 bg-white p-8 text-center">
+    <p class="text-2xl font-semibold">All caught up!</p>
+    <p class="mt-2 text-gray-600">
+      Nothing to review right now. Come back later or
+      <a routerLink="/cards" class="text-blue-600 hover:underline">add more cards</a>.
+    </p>
+  </div>
 } @else if (done()) {
   <div class="rounded-lg border border-gray-200 bg-white p-8 text-center">
     <p class="text-2xl font-semibold">Done!</p>
     <p class="mt-2 text-gray-600">
-      You went through {{ session().length }} {{ session().length === 1 ? 'card' : 'cards' }}.
+      You reviewed {{ session().length }} {{ session().length === 1 ? 'card' : 'cards' }}.
     </p>
     <button
       type="button"
@@ -33,13 +37,23 @@
         <hr class="my-6 border-gray-200" />
         <p class="text-sm uppercase tracking-wide text-gray-500">Answer</p>
         <p class="mt-2 text-2xl font-semibold text-blue-700 break-words">{{ card.answer }}</p>
-        <button
-          type="button"
-          (click)="next()"
-          class="mt-6 rounded-md bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700"
-        >
-          Next
-        </button>
+
+        <p class="mt-6 text-sm text-gray-500">How well did you remember it?</p>
+        <div class="mt-2 flex flex-wrap justify-center gap-2">
+          @for (r of ratings; track r.value) {
+            <button
+              type="button"
+              (click)="rate(r.value)"
+              [disabled]="saving()"
+              class="rounded-md px-4 py-2 font-medium text-white disabled:opacity-50 {{ r.classes }}"
+            >
+              {{ r.label }}
+            </button>
+          }
+        </div>
+        @if (saveFailed()) {
+          <p class="mt-2 text-sm text-red-600">Could not save your answer. Try again.</p>
+        }
       } @else {
         <button
           type="button"
