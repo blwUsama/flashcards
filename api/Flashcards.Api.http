@@ -7,3 +7,10 @@ GET {{host}}/api/health
 GET {{host}}/api/cards
 
 ###
+
+POST {{host}}/api/cards
+Content-Type: application/json
+
+{ "question": "Capital of Romania?", "answer": "Bucharest" }
+
+###
