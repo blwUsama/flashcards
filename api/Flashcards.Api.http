@@ -49,3 +49,14 @@ Content-Type: image/png
 --boundary--
 
 ###
+
+GET {{host}}/api/categories
+
+###
+
+POST {{host}}/api/categories
+Content-Type: application/json
+
+{ "name": "Birds" }
+
+###
