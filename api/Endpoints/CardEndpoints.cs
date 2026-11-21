@@ -24,6 +24,25 @@ public static class CardEndpoints
             await db.SaveChangesAsync();
             return Results.Created($"/api/cards/{card.Id}", card);
         });
+
+        cards.MapPut("/{id:int}", async (int id, CardInput input, AppDbContext db) =>
+        {
+            if (Validate(input) is { } errors) return Results.ValidationProblem(errors);
+
+            var card = await db.Cards.FindAsync(id);
+            if (card is null) return Results.NotFound();
+
+            card.Question = input.Question!.Trim();
+            card.Answer = input.Answer!.Trim();
+            await db.SaveChangesAsync();
+            return Results.Ok(card);
+        });
+
+        cards.MapDelete("/{id:int}", async (int id, AppDbContext db) =>
+        {
+            var deleted = await db.Cards.Where(c => c.Id == id).ExecuteDeleteAsync();
+            return deleted > 0 ? Results.NoContent() : Results.NotFound();
+        });
     }
 
     // Returns null when the input is valid.

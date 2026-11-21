@@ -14,3 +14,14 @@ Content-Type: application/json
 { "question": "Capital of Romania?", "answer": "Bucharest" }
 
 ###
+
+PUT {{host}}/api/cards/1
+Content-Type: application/json
+
+{ "question": "Capital of Romania?", "answer": "Bucharest (București)" }
+
+###
+
+DELETE {{host}}/api/cards/1
+
+###
