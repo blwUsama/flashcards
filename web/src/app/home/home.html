@@ -1,0 +1,23 @@
+@if (loadFailed()) {
+  <p class="text-red-600">Could not load cards. Is the API running?</p>
+} @else if (dueCount() === null) {
+  <p class="text-gray-500">Loading…</p>
+} @else {
+  <div class="rounded-lg border border-gray-200 bg-white p-8 text-center">
+    <p class="text-5xl font-bold text-blue-600">{{ dueCount() }}</p>
+    <p class="mt-2 text-gray-600">{{ dueCount() === 1 ? 'card' : 'cards' }} due for review</p>
+
+    @if (dueCount()! > 0) {
+      <a
+        routerLink="/quiz"
+        class="mt-6 inline-block rounded-md bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700"
+      >
+        Start studying
+      </a>
+    } @else {
+      <p class="mt-6 text-gray-500">
+        All caught up. <a routerLink="/cards" class="text-blue-600 hover:underline">Add more cards</a>
+      </p>
+    }
+  </div>
+}
