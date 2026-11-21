@@ -9,15 +9,18 @@ public static class QuizEndpoints
     {
         var quiz = app.MapGroup("/api/quiz");
 
-        // Cards whose review is due, most overdue first. Optional ?categoryId= filter.
+        // Cards whose review is due, most overdue first.
+        // Optional ?categoryId= filter: a category includes all its subcategories.
         quiz.MapGet("/due", async (int? categoryId, AppDbContext db) =>
         {
             var now = DateTime.UtcNow;
-            return await db.Cards
-                .Where(c => c.DueDate <= now)
-                .Where(c => categoryId == null || c.CategoryId == categoryId)
-                .OrderBy(c => c.DueDate)
-                .ToListAsync();
+            var query = db.Cards.Where(c => c.DueDate <= now);
+            if (categoryId is { } id)
+            {
+                var ids = await CategoryTree.SubtreeIdsAsync(db, id);
+                query = query.Where(c => c.CategoryId != null && ids.Contains(c.CategoryId.Value));
+            }
+            return await query.OrderBy(c => c.DueDate).ToListAsync();
         });
     }
 }

@@ -13,22 +13,8 @@ public static class CategoryEndpoints
     {
         var categories = app.MapGroup("/api/categories");
 
-        // All categories (A–Z) with how many cards they have and how many are due now.
-        categories.MapGet("/", async (AppDbContext db) =>
-        {
-            var now = DateTime.UtcNow;
-            var counts = await db.Cards
-                .Where(c => c.CategoryId != null)
-                .GroupBy(c => c.CategoryId!.Value)
-                .Select(g => new { Id = g.Key, Cards = g.Count(), Due = g.Count(c => c.DueDate <= now) })
-                .ToDictionaryAsync(x => x.Id);
-
-            var list = await db.Categories.OrderBy(c => c.Name).ToListAsync();
-            return list.Select(c => new CategoryDto(
-                c.Id, c.Name, c.ParentId,
-                counts.GetValueOrDefault(c.Id)?.Cards ?? 0,
-                counts.GetValueOrDefault(c.Id)?.Due ?? 0));
-        });
+        // All categories (A–Z). Counts include cards in subcategories.
+        categories.MapGet("/", (AppDbContext db) => ListWithCounts(db));
 
         categories.MapPost("/", async (CategoryInput input, AppDbContext db) =>
         {
@@ -50,10 +36,7 @@ public static class CategoryEndpoints
             category.ParentId = input.ParentId;
             await db.SaveChangesAsync();
 
-            var now = DateTime.UtcNow;
-            var cardCount = await db.Cards.CountAsync(c => c.CategoryId == id);
-            var dueCount = await db.Cards.CountAsync(c => c.CategoryId == id && c.DueDate <= now);
-            return Results.Ok(new CategoryDto(category.Id, category.Name, category.ParentId, cardCount, dueCount));
+            return Results.Ok((await ListWithCounts(db)).First(c => c.Id == id));
         });
 
         // Refused (409) while the category still has cards or subcategories.
@@ -68,6 +51,25 @@ public static class CategoryEndpoints
             await db.SaveChangesAsync();
             return Results.NoContent();
         });
+    }
+
+    private static async Task<List<CategoryDto>> ListWithCounts(AppDbContext db)
+    {
+        var now = DateTime.UtcNow;
+        var own = await db.Cards
+            .Where(c => c.CategoryId != null)
+            .GroupBy(c => c.CategoryId!.Value)
+            .Select(g => new { Id = g.Key, Cards = g.Count(), Due = g.Count(c => c.DueDate <= now) })
+            .ToDictionaryAsync(x => x.Id);
+
+        var all = await db.Categories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
+        return all.Select(c =>
+        {
+            var subtree = CategoryTree.SubtreeIds(all, c.Id);
+            return new CategoryDto(c.Id, c.Name, c.ParentId,
+                subtree.Sum(id => own.GetValueOrDefault(id)?.Cards ?? 0),
+                subtree.Sum(id => own.GetValueOrDefault(id)?.Due ?? 0));
+        }).ToList();
     }
 
     // Name required and unique among siblings (case-insensitive). Parent must exist, and a category

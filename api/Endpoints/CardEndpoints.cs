@@ -14,12 +14,17 @@ public static class CardEndpoints
     {
         var cards = app.MapGroup("/api/cards");
 
-        // Newest first. Optional ?categoryId= filter.
+        // Newest first. Optional ?categoryId= filter (includes subcategories).
         cards.MapGet("/", async (int? categoryId, AppDbContext db) =>
-            await db.Cards
-                .Where(c => categoryId == null || c.CategoryId == categoryId)
-                .OrderByDescending(c => c.Id)
-                .ToListAsync());
+        {
+            var query = db.Cards.AsQueryable();
+            if (categoryId is { } id)
+            {
+                var ids = await CategoryTree.SubtreeIdsAsync(db, id);
+                query = query.Where(c => c.CategoryId != null && ids.Contains(c.CategoryId.Value));
+            }
+            return await query.OrderByDescending(c => c.Id).ToListAsync();
+        });
 
         cards.MapPost("/", async (CardInput input, AppDbContext db) =>
         {

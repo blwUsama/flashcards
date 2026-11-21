@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+
 namespace Flashcards.Api.Data;
 
 /// <summary>
@@ -21,4 +23,8 @@ public static class CategoryTree
         }
         return result;
     }
+
+    /// <summary>Loads all categories and returns the subtree of <paramref name="rootId"/>.</summary>
+    public static async Task<HashSet<int>> SubtreeIdsAsync(AppDbContext db, int rootId) =>
+        SubtreeIds(await db.Categories.AsNoTracking().ToListAsync(), rootId);
 }
