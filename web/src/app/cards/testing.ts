@@ -5,6 +5,7 @@ export function makeCard(overrides: Partial<Card> & { id: number }): Card {
   return {
     question: `Q${overrides.id}`,
     answer: `A${overrides.id}`,
+    imagePath: null,
     createdAt: '',
     repetitions: 0,
     interval: 0,

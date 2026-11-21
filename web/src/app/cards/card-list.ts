@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ImagePicker } from '../images/image-picker';
 import { Card } from './card';
 import { CardsService } from './cards.service';
 
 @Component({
   selector: 'app-card-list',
-  imports: [FormsModule],
+  imports: [FormsModule, ImagePicker],
   templateUrl: './card-list.html',
 })
 export class CardList {
@@ -18,18 +19,21 @@ export class CardList {
   // Add-card form
   protected readonly question = signal('');
   protected readonly answer = signal('');
+  protected readonly imagePath = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly saveFailed = signal(false);
   protected readonly canAdd = computed(
-    () => !!this.question().trim() && !!this.answer().trim() && !this.saving(),
+    () =>
+      (!!this.question().trim() || !!this.imagePath()) && !!this.answer().trim() && !this.saving(),
   );
 
   // Inline edit (one card at a time)
   protected readonly editingId = signal<number | null>(null);
   protected readonly editQuestion = signal('');
   protected readonly editAnswer = signal('');
+  protected readonly editImagePath = signal<string | null>(null);
   protected readonly canSaveEdit = computed(
-    () => !!this.editQuestion().trim() && !!this.editAnswer().trim(),
+    () => (!!this.editQuestion().trim() || !!this.editImagePath()) && !!this.editAnswer().trim(),
   );
 
   protected readonly listError = signal<string | null>(null);
@@ -42,24 +46,28 @@ export class CardList {
     if (!this.canAdd()) return;
     this.saving.set(true);
     this.saveFailed.set(false);
-    this.cardsService.create({ question: this.question(), answer: this.answer() }).subscribe({
-      next: (card) => {
-        this.cards.update((cards) => [card, ...cards]);
-        this.question.set('');
-        this.answer.set('');
-        this.saving.set(false);
-      },
-      error: () => {
-        this.saveFailed.set(true);
-        this.saving.set(false);
-      },
-    });
+    this.cardsService
+      .create({ question: this.question(), answer: this.answer(), imagePath: this.imagePath() })
+      .subscribe({
+        next: (card) => {
+          this.cards.update((cards) => [card, ...cards]);
+          this.question.set('');
+          this.answer.set('');
+          this.imagePath.set(null);
+          this.saving.set(false);
+        },
+        error: () => {
+          this.saveFailed.set(true);
+          this.saving.set(false);
+        },
+      });
   }
 
   protected startEdit(card: Card) {
     this.editingId.set(card.id);
     this.editQuestion.set(card.question);
     this.editAnswer.set(card.answer);
+    this.editImagePath.set(card.imagePath);
     this.listError.set(null);
   }
 
@@ -70,7 +78,11 @@ export class CardList {
   protected saveEdit(id: number) {
     if (!this.canSaveEdit()) return;
     this.cardsService
-      .update(id, { question: this.editQuestion(), answer: this.editAnswer() })
+      .update(id, {
+        question: this.editQuestion(),
+        answer: this.editAnswer(),
+        imagePath: this.editImagePath(),
+      })
       .subscribe({
         next: (updated) => {
           this.cards.update((cards) => cards.map((c) => (c.id === updated.id ? updated : c)));
