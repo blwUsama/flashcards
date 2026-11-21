@@ -1,5 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { CategoriesService } from '../categories/categories.service';
 import { Card } from '../cards/card';
 import { QuizService, Rating } from './quiz.service';
 
@@ -13,6 +15,11 @@ export const SESSION_SIZE = 10;
 })
 export class Quiz {
   private readonly quizService = inject(QuizService);
+  private readonly categoriesService = inject(CategoriesService);
+
+  /** Category being studied (from ?category=), null = all categories. */
+  protected readonly categoryId = signal<number | null>(null);
+  protected readonly categoryName = signal<string | null>(null);
 
   protected readonly ratings: { value: Rating; label: string; classes: string }[] = [
     { value: 'forgot', label: 'Forgot', classes: 'bg-red-600 hover:bg-red-700' },
@@ -37,14 +44,22 @@ export class Quiz {
   );
 
   constructor() {
-    this.start();
+    // Re-runs when only the query string changes (e.g. switching category on /quiz).
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((params) => {
+        const id = Number(params.get('category'));
+        this.categoryId.set(Number.isInteger(id) && id > 0 ? id : null);
+        this.loadCategoryName();
+        this.start();
+      });
   }
 
   /** Loads the cards that are due and starts a new session. */
   protected start() {
     this.loading.set(true);
     this.loadFailed.set(false);
-    this.quizService.due().subscribe({
+    this.quizService.due(this.categoryId()).subscribe({
       next: (due) => {
         this.session.set(shuffle(due.slice(0, SESSION_SIZE)));
         this.index.set(0);
@@ -56,6 +71,15 @@ export class Quiz {
         this.loading.set(false);
       },
     });
+  }
+
+  private loadCategoryName() {
+    const id = this.categoryId();
+    this.categoryName.set(null);
+    if (id === null) return;
+    this.categoriesService
+      .list()
+      .subscribe((list) => this.categoryName.set(list.find((c) => c.id === id)?.name ?? null));
   }
 
   protected reveal() {

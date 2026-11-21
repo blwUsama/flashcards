@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { Card } from '../cards/card';
 import { makeCard } from '../cards/testing';
 import { Quiz, SESSION_SIZE } from './quiz';
@@ -9,12 +10,17 @@ import { Quiz, SESSION_SIZE } from './quiz';
 describe('Quiz', () => {
   let http: HttpTestingController;
 
-  const makeCards = (n: number): Card[] => Array.from({ length: n }, (_, i) => makeCard({ id: i + 1 }));
+  const makeCards = (n: number): Card[] =>
+    Array.from({ length: n }, (_, i) => makeCard({ id: i + 1 }));
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [Quiz],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'quiz', component: Quiz }]),
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -78,7 +84,9 @@ describe('Quiz', () => {
     const { fixture, el, click } = await render(makeCards(1));
     await click('Show answer');
     await click('Good');
-    http.expectOne('/api/cards/1/review').flush('boom', { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne('/api/cards/1/review')
+      .flush('boom', { status: 500, statusText: 'Server Error' });
     await fixture.whenStable();
     expect(el.textContent).toContain('Could not save your answer.');
     expect(el.textContent).toContain('Q1');
@@ -90,10 +98,24 @@ describe('Quiz', () => {
   });
 
   it('shows the question image for image cards', async () => {
-    const { el, click } = await render([makeCard({ id: 1, question: '', imagePath: '/api/images/bird.png' })]);
+    const { el, click } = await render([
+      makeCard({ id: 1, question: '', imagePath: '/api/images/bird.png' }),
+    ]);
     expect(el.querySelector('img')?.getAttribute('src')).toBe('/api/images/bird.png');
     expect(el.textContent).not.toContain('A1');
     await click('Show answer');
     expect(el.textContent).toContain('A1');
+  });
+
+  it('studies only the category from ?category=', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/quiz?category=3', Quiz);
+    http
+      .expectOne((req) => req.url === '/api/quiz/due' && req.params.get('categoryId') === '3')
+      .flush(makeCards(2));
+    http.expectOne('/api/categories').flush([{ id: 3, name: 'Birds', parentId: null, cardCount: 2, dueCount: 2 }]);
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement!.textContent).toContain('Birds');
+    expect(harness.routeNativeElement!.textContent).toContain('Card 1 of 2');
   });
 });

@@ -1,4 +1,9 @@
-<h2 class="mb-4 text-xl font-semibold">Quiz</h2>
+<h2 class="mb-4 text-xl font-semibold">
+  Quiz
+  @if (categoryName(); as name) {
+    <span class="text-gray-500">· {{ name }}</span>
+  }
+</h2>
 
 @if (loading()) {
   <p class="text-gray-500">Loading…</p>
@@ -54,7 +59,9 @@
               type="button"
               (click)="rate(r.value)"
               [disabled]="saving()"
-              class="rounded-md px-4 py-2 font-medium text-white disabled:opacity-50 {{ r.classes }}"
+              class="rounded-md px-4 py-2 font-medium text-white disabled:opacity-50 {{
+                r.classes
+              }}"
             >
               {{ r.label }}
             </button>

@@ -18,7 +18,9 @@ describe('Home', () => {
 
   async function render(dueCount: number) {
     const fixture = TestBed.createComponent(Home);
-    http.expectOne('/api/quiz/due').flush(Array.from({ length: dueCount }, (_, i) => makeCard({ id: i + 1 })));
+    http
+      .expectOne('/api/quiz/due')
+      .flush(Array.from({ length: dueCount }, (_, i) => makeCard({ id: i + 1 })));
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
@@ -27,12 +29,30 @@ describe('Home', () => {
     const el = await render(3);
     expect(el.textContent).toContain('3');
     expect(el.textContent).toContain('cards due for review');
-    expect(el.querySelector('a[href="/quiz"]')?.textContent).toContain('Start studying');
+    expect(el.querySelector('a[href="/quiz"]')?.textContent).toContain('Study all');
   });
 
   it('shows "All caught up" when nothing is due', async () => {
     const el = await render(0);
     expect(el.textContent).toContain('All caught up.');
     expect(el.querySelector('a[href="/quiz"]')).toBeNull();
+  });
+
+  it('lists categories that have cards, with a Study link for each', async () => {
+    const fixture = TestBed.createComponent(Home);
+    http.expectOne('/api/quiz/due').flush([makeCard({ id: 1 })]);
+    http.expectOne('/api/categories').flush([
+      { id: 1, name: 'Birds', parentId: null, cardCount: 3, dueCount: 1 },
+      { id: 2, name: 'Cars', parentId: null, cardCount: 2, dueCount: 0 },
+      { id: 3, name: 'Empty', parentId: null, cardCount: 0, dueCount: 0 },
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const rows = [...el.querySelectorAll('li')].map((li) =>
+      li.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(rows).toEqual(['Birds 1 due · 3 cards Study', 'Cars 0 due · 2 cards Nothing due']);
+    expect(el.querySelector('li a')?.getAttribute('href')).toBe('/quiz?category=1');
   });
 });

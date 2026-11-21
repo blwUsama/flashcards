@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Card } from '../cards/card';
 
 export type Rating = 'forgot' | 'hard' | 'good' | 'easy';
@@ -8,9 +8,10 @@ export type Rating = 'forgot' | 'hard' | 'good' | 'easy';
 export class QuizService {
   private readonly http = inject(HttpClient);
 
-  /** Cards due for review, most overdue first. */
-  due() {
-    return this.http.get<Card[]>('/api/quiz/due');
+  /** Cards due for review, most overdue first; optionally only one category. */
+  due(categoryId: number | null = null) {
+    const params = categoryId === null ? undefined : new HttpParams().set('categoryId', categoryId);
+    return this.http.get<Card[]>('/api/quiz/due', { params });
   }
 
   /** Records how well a card was remembered; returns the card with its new schedule. */
