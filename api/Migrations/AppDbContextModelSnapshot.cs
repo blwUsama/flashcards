@@ -36,6 +36,9 @@ namespace Flashcards.Api.Migrations
                     b.Property<double>("Ease")
                         .HasColumnType("REAL");
 
+                    b.Property<string>("ImagePath")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Interval")
                         .HasColumnType("INTEGER");
 

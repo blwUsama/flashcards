@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Endpoints;
 
-public record CardInput(string? Question, string? Answer);
+public record CardInput(string? Question, string? Answer, string? ImagePath = null);
 
 public record ReviewInput(Rating? Rating);
 
@@ -22,7 +22,12 @@ public static class CardEndpoints
         {
             if (Validate(input) is { } errors) return Results.ValidationProblem(errors);
 
-            var card = new Card { Question = input.Question!.Trim(), Answer = input.Answer!.Trim() };
+            var card = new Card
+            {
+                Question = input.Question?.Trim() ?? "",
+                Answer = input.Answer!.Trim(),
+                ImagePath = NullIfBlank(input.ImagePath),
+            };
             db.Cards.Add(card);
             await db.SaveChangesAsync();
             return Results.Created($"/api/cards/{card.Id}", card);
@@ -35,8 +40,9 @@ public static class CardEndpoints
             var card = await db.Cards.FindAsync(id);
             if (card is null) return Results.NotFound();
 
-            card.Question = input.Question!.Trim();
+            card.Question = input.Question?.Trim() ?? "";
             card.Answer = input.Answer!.Trim();
+            card.ImagePath = NullIfBlank(input.ImagePath);
             await db.SaveChangesAsync();
             return Results.Ok(card);
         });
@@ -76,8 +82,14 @@ public static class CardEndpoints
     private static Dictionary<string, string[]>? Validate(CardInput input)
     {
         var errors = new Dictionary<string, string[]>();
-        if (string.IsNullOrWhiteSpace(input.Question)) errors["question"] = ["Question is required."];
+        var imagePath = NullIfBlank(input.ImagePath);
+        if (string.IsNullOrWhiteSpace(input.Question) && imagePath is null)
+            errors["question"] = ["Question text or an image is required."];
+        if (imagePath is not null && !imagePath.StartsWith("/api/images/"))
+            errors["imagePath"] = ["Image must be uploaded through /api/images."];
         if (string.IsNullOrWhiteSpace(input.Answer)) errors["answer"] = ["Answer is required."];
         return errors.Count > 0 ? errors : null;
     }
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
