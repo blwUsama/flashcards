@@ -26,3 +26,10 @@ dotnet ef migrations add <Name>              # after changing an entity
 ```
 
 Migrations are applied automatically when the API starts.
+
+## Tests
+
+```
+cd api.Tests && dotnet test           # API (SM-2 scheduler)
+cd web && npx ng test --watch=false   # web app
+```

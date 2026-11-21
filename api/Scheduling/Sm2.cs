@@ -45,14 +45,14 @@ public static class Sm2
             {
                 0 => 1,
                 1 => 6,
-                _ => (int)Math.Round(state.Interval * state.Ease),
+                _ => (int)Math.Round(state.Interval * state.Ease, MidpointRounding.AwayFromZero),
             };
             repetitions = state.Repetitions + 1;
         }
 
         // Ease: Easy +0.10, Good ±0, Hard −0.14, Forgot −0.54; never below 1.3.
         var ease = state.Ease + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
-        ease = Math.Max(MinEase, Math.Round(ease, 2));
+        ease = Math.Max(MinEase, Math.Round(ease, 2, MidpointRounding.AwayFromZero));
 
         return new ReviewState(repetitions, interval, ease);
     }
