@@ -37,4 +37,18 @@ describe('Quiz', () => {
     const el = await render([]);
     expect(el.textContent).toContain('No cards yet.');
   });
+
+  it('hides the answer until "Show answer" is clicked', async () => {
+    const fixture = TestBed.createComponent(Quiz);
+    http.expectOne('/api/cards').flush([cards[0]]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Q1');
+    expect(el.textContent).not.toContain('A1');
+
+    el.querySelector('button')!.click();
+    await fixture.whenStable();
+    expect(el.textContent).toContain('A1');
+    expect(el.querySelector('button')).toBeNull();
+  });
 });

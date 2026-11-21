@@ -9,6 +9,20 @@
     <div class="rounded-lg border border-gray-200 bg-white p-8 text-center">
       <p class="text-sm uppercase tracking-wide text-gray-500">Question</p>
       <p class="mt-2 text-2xl font-medium break-words">{{ card.question }}</p>
+
+      @if (revealed()) {
+        <hr class="my-6 border-gray-200" />
+        <p class="text-sm uppercase tracking-wide text-gray-500">Answer</p>
+        <p class="mt-2 text-2xl font-semibold text-blue-700 break-words">{{ card.answer }}</p>
+      } @else {
+        <button
+          type="button"
+          (click)="reveal()"
+          class="mt-6 rounded-md bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700"
+        >
+          Show answer
+        </button>
+      }
     </div>
   } @else {
     <p class="text-gray-500">

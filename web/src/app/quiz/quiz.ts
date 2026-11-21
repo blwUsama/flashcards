@@ -14,6 +14,7 @@ export class Quiz {
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
   protected readonly current = signal<Card | null>(null);
+  protected readonly revealed = signal(false);
 
   constructor() {
     this.cardsService.list().subscribe({
@@ -26,5 +27,9 @@ export class Quiz {
         this.loading.set(false);
       },
     });
+  }
+
+  protected reveal() {
+    this.revealed.set(true);
   }
 }
