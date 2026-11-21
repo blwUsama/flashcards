@@ -6,4 +6,14 @@ public class Card
     public required string Question { get; set; }
     public required string Answer { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // Spaced repetition (SM-2) state
+    /// <summary>Correct answers in a row (resets to 0 when forgotten).</summary>
+    public int Repetitions { get; set; }
+    /// <summary>Days between the last review and the next one.</summary>
+    public int Interval { get; set; }
+    /// <summary>How fast the interval grows. Starts at 2.5, never below 1.3.</summary>
+    public double Ease { get; set; } = 2.5;
+    /// <summary>When the card should be reviewed next (UTC). New cards are due immediately.</summary>
+    public DateTime DueDate { get; set; } = DateTime.UtcNow;
 }
