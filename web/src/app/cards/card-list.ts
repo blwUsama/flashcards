@@ -24,6 +24,16 @@ export class CardList {
     () => !!this.question().trim() && !!this.answer().trim() && !this.saving(),
   );
 
+  // Inline edit (one card at a time)
+  protected readonly editingId = signal<number | null>(null);
+  protected readonly editQuestion = signal('');
+  protected readonly editAnswer = signal('');
+  protected readonly canSaveEdit = computed(
+    () => !!this.editQuestion().trim() && !!this.editAnswer().trim(),
+  );
+
+  protected readonly listError = signal<string | null>(null);
+
   constructor() {
     this.load();
   }
@@ -43,6 +53,39 @@ export class CardList {
         this.saveFailed.set(true);
         this.saving.set(false);
       },
+    });
+  }
+
+  protected startEdit(card: Card) {
+    this.editingId.set(card.id);
+    this.editQuestion.set(card.question);
+    this.editAnswer.set(card.answer);
+    this.listError.set(null);
+  }
+
+  protected cancelEdit() {
+    this.editingId.set(null);
+  }
+
+  protected saveEdit(id: number) {
+    if (!this.canSaveEdit()) return;
+    this.cardsService
+      .update(id, { question: this.editQuestion(), answer: this.editAnswer() })
+      .subscribe({
+        next: (updated) => {
+          this.cards.update((cards) => cards.map((c) => (c.id === updated.id ? updated : c)));
+          this.editingId.set(null);
+        },
+        error: () => this.listError.set('Could not save your changes.'),
+      });
+  }
+
+  protected remove(card: Card) {
+    if (!confirm(`Delete "${card.question}"?`)) return;
+    this.listError.set(null);
+    this.cardsService.remove(card.id).subscribe({
+      next: () => this.cards.update((cards) => cards.filter((c) => c.id !== card.id)),
+      error: () => this.listError.set('Could not delete the card.'),
     });
   }
 

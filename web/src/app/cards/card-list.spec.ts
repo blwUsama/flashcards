@@ -62,4 +62,50 @@ describe('CardList', () => {
     expect(el.querySelector('li')!.textContent).toContain('New Q');
     expect(question.value).toBe('');
   });
+
+  function buttonByText(el: HTMLElement, label: string) {
+    return [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === label)!;
+  }
+
+  it('edits a card inline', async () => {
+    const fixture = TestBed.createComponent(CardList);
+    http.expectOne('/api/cards').flush([{ id: 1, question: 'Old Q', answer: 'Old A', createdAt: '' }]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    buttonByText(el, 'Edit').click();
+    await fixture.whenStable();
+    const answer = el.querySelector('input[name="editAnswer"]') as HTMLInputElement;
+    expect(answer.value).toBe('Old A');
+    answer.value = 'New A';
+    answer.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    buttonByText(el, 'Save').click();
+    const req = http.expectOne({ method: 'PUT', url: '/api/cards/1' });
+    expect(req.request.body).toEqual({ question: 'Old Q', answer: 'New A' });
+    req.flush({ id: 1, question: 'Old Q', answer: 'New A', createdAt: '' });
+    await fixture.whenStable();
+
+    expect(el.querySelector('li')!.textContent).toContain('New A');
+    expect(el.querySelector('input[name="editAnswer"]')).toBeNull();
+  });
+
+  it('deletes a card after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fixture = TestBed.createComponent(CardList);
+    http.expectOne('/api/cards').flush([
+      { id: 1, question: 'Q1', answer: 'A1', createdAt: '' },
+      { id: 2, question: 'Q2', answer: 'A2', createdAt: '' },
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    buttonByText(el, 'Delete').click();
+    http.expectOne({ method: 'DELETE', url: '/api/cards/1' }).flush(null);
+    await fixture.whenStable();
+
+    expect(el.querySelectorAll('li').length).toBe(1);
+    expect(el.querySelector('li')!.textContent).toContain('Q2');
+  });
 });
