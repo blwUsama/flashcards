@@ -18,3 +18,6 @@ dist/
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# Uploaded images
+api/uploads/

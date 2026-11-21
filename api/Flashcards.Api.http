@@ -36,3 +36,16 @@ Content-Type: application/json
 { "rating": "good" }
 
 ###
+
+# Upload an image (multipart). Returns { "path": "/api/images/<file>" }.
+POST {{host}}/api/images
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="bird.png"
+Content-Type: image/png
+
+< ./bird.png
+--boundary--
+
+###
