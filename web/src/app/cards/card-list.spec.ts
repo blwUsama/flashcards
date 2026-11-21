@@ -55,7 +55,7 @@ describe('CardList', () => {
 
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     const req = http.expectOne({ method: 'POST', url: '/api/cards' });
-    expect(req.request.body).toEqual({ question: 'New Q', answer: 'New A', imagePath: null });
+    expect(req.request.body).toEqual({ question: 'New Q', answer: 'New A', imagePath: null, categoryId: null });
     req.flush(makeCard({ id: 1, question: 'New Q', answer: 'New A' }));
     await fixture.whenStable();
 
@@ -84,7 +84,7 @@ describe('CardList', () => {
 
     buttonByText(el, 'Save').click();
     const req = http.expectOne({ method: 'PUT', url: '/api/cards/1' });
-    expect(req.request.body).toEqual({ question: 'Old Q', answer: 'New A', imagePath: null });
+    expect(req.request.body).toEqual({ question: 'Old Q', answer: 'New A', imagePath: null, categoryId: null });
     req.flush(makeCard({ id: 1, question: 'Old Q', answer: 'New A' }));
     await fixture.whenStable();
 
@@ -120,12 +120,40 @@ describe('CardList', () => {
     await fixture.whenStable();
     buttonByText(el, 'Save').click();
     const req = http.expectOne({ method: 'PUT', url: '/api/cards/1' });
-    expect(req.request.body).toEqual({ question: '', answer: 'A1', imagePath: '/api/images/a.png' });
+    expect(req.request.body).toEqual({ question: '', answer: 'A1', imagePath: '/api/images/a.png', categoryId: null });
     req.flush(makeCard({ id: 1, question: '', imagePath: '/api/images/a.png' }));
   });
 
   it('shows the question image in the list', async () => {
     const el = await render([makeCard({ id: 1, question: '', imagePath: '/api/images/a.png' })]);
     expect(el.querySelector('li img')?.getAttribute('src')).toBe('/api/images/a.png');
+  });
+
+  it('saves the chosen category and shows it on the card', async () => {
+    const fixture = TestBed.createComponent(CardList);
+    http.expectOne('/api/cards').flush([]);
+    http.expectOne('/api/categories').flush([{ id: 7, name: 'Birds', parentId: null, cardCount: 0, dueCount: 0 }]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const select = el.querySelector('select[name="categoryId"]') as HTMLSelectElement;
+    const option = [...select.options].find((o) => o.textContent!.trim() === 'Birds')!;
+    select.value = option.value;
+    select.dispatchEvent(new Event('change'));
+    const answer = el.querySelector('input[name="answer"]') as HTMLInputElement;
+    const question = el.querySelector('textarea')!;
+    question.value = 'Q';
+    question.dispatchEvent(new Event('input'));
+    answer.value = 'A';
+    answer.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    const req = http.expectOne({ method: 'POST', url: '/api/cards' });
+    expect(req.request.body.categoryId).toBe(7);
+    req.flush(makeCard({ id: 1, question: 'Q', answer: 'A', categoryId: 7 }));
+    await fixture.whenStable();
+
+    expect(el.querySelector('li')!.textContent).toContain('Birds');
   });
 });

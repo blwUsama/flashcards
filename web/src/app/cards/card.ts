@@ -4,6 +4,7 @@ export interface Card {
   answer: string;
   /** Question image URL, e.g. "/api/images/abc.png". */
   imagePath: string | null;
+  categoryId: number | null;
   createdAt: string;
   // Spaced repetition state (managed by the API)
   repetitions: number;
@@ -16,4 +17,5 @@ export interface CardInput {
   question: string;
   answer: string;
   imagePath: string | null;
+  categoryId: number | null;
 }

@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ImagePicker } from '../images/image-picker';
+import { Category } from '../categories/category';
+import { CategoriesService } from '../categories/categories.service';
 import { Card } from './card';
 import { CardsService } from './cards.service';
 
@@ -11,6 +13,12 @@ import { CardsService } from './cards.service';
 })
 export class CardList {
   private readonly cardsService = inject(CardsService);
+  private readonly categoriesService = inject(CategoriesService);
+
+  protected readonly categories = signal<Category[]>([]);
+  private readonly categoryNames = computed(
+    () => new Map(this.categories().map((c) => [c.id, c.name])),
+  );
 
   protected readonly cards = signal<Card[]>([]);
   protected readonly loading = signal(true);
@@ -20,6 +28,7 @@ export class CardList {
   protected readonly question = signal('');
   protected readonly answer = signal('');
   protected readonly imagePath = signal<string | null>(null);
+  protected readonly categoryId = signal<number | null>(null);
   protected readonly saving = signal(false);
   protected readonly saveFailed = signal(false);
   protected readonly canAdd = computed(
@@ -32,6 +41,7 @@ export class CardList {
   protected readonly editQuestion = signal('');
   protected readonly editAnswer = signal('');
   protected readonly editImagePath = signal<string | null>(null);
+  protected readonly editCategoryId = signal<number | null>(null);
   protected readonly canSaveEdit = computed(
     () => (!!this.editQuestion().trim() || !!this.editImagePath()) && !!this.editAnswer().trim(),
   );
@@ -40,6 +50,11 @@ export class CardList {
 
   constructor() {
     this.load();
+    this.categoriesService.list().subscribe((categories) => this.categories.set(categories));
+  }
+
+  protected categoryName(id: number | null) {
+    return id === null ? null : (this.categoryNames().get(id) ?? null);
   }
 
   protected add() {
@@ -47,7 +62,12 @@ export class CardList {
     this.saving.set(true);
     this.saveFailed.set(false);
     this.cardsService
-      .create({ question: this.question(), answer: this.answer(), imagePath: this.imagePath() })
+      .create({
+        question: this.question(),
+        answer: this.answer(),
+        imagePath: this.imagePath(),
+        categoryId: this.categoryId(),
+      })
       .subscribe({
         next: (card) => {
           this.cards.update((cards) => [card, ...cards]);
@@ -68,6 +88,7 @@ export class CardList {
     this.editQuestion.set(card.question);
     this.editAnswer.set(card.answer);
     this.editImagePath.set(card.imagePath);
+    this.editCategoryId.set(card.categoryId);
     this.listError.set(null);
   }
 
@@ -82,6 +103,7 @@ export class CardList {
         question: this.editQuestion(),
         answer: this.editAnswer(),
         imagePath: this.editImagePath(),
+        categoryId: this.editCategoryId(),
       })
       .subscribe({
         next: (updated) => {
