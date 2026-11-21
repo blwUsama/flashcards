@@ -4,12 +4,14 @@
 - Phases 0–4 done, plus a slim Phase 5: categories (flat) — Category entity (adjacency list, ParentId
   unused so far), category on cards, quiz by category from the home page.
 - scripts/import_folder.py imports a folder of <Answer>/<image> as image cards in a category.
-- Real DB contains "People in history" (10) and "Women in history" (12), imported from media/ (not in git).
+- Real DB contains "People in history" (10) with "Women in history" (12) nested under it, imported from media/ (not in git).
+- Nested categories work in the API (parentId, no cycles) and studying a parent includes its whole subtree.
+  The web shows the tree, but there's no UI yet to set a parent — done via PUT /api/categories/{id}.
 
 ## Next step
 - Rest of Phase 5: categories page (rename/delete), filter card list by category,
   "Next category" on the quiz done screen.
-- Then Phase 6: nested categories (save the roadmap as ROADMAP.md first).
+- Phase 6 leftovers: categories page with a parent picker (move category), breadcrumbs (People › Women).
 
 ## Known issues / remember
 - Deleting a card or replacing its image leaves the old file in api/uploads/ (no cleanup yet).
