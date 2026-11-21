@@ -41,17 +41,27 @@
               <p class="text-xs text-gray-400">includes subcategories</p>
             }
           </div>
-          @if (category.dueCount > 0) {
+          <div class="flex shrink-0 items-center gap-2">
+            @if (category.dueCount > 0) {
+              <a
+                routerLink="/quiz"
+                [queryParams]="{ category: category.id }"
+                class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                Study
+              </a>
+            } @else {
+              <span class="text-sm text-gray-400">Nothing due</span>
+            }
             <a
               routerLink="/quiz"
-              [queryParams]="{ category: category.id }"
-              class="shrink-0 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              [queryParams]="{ category: category.id, mode: 'practice' }"
+              title="Every card here and in subcategories, without changing the schedule"
+              class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              Study
+              Practice all
             </a>
-          } @else {
-            <span class="shrink-0 text-sm text-gray-400">Nothing due</span>
-          }
+          </div>
         </li>
       }
     </ul>

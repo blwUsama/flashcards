@@ -2,10 +2,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CategoriesService } from '../categories/categories.service';
+import { CardsService } from '../cards/cards.service';
 import { Card } from '../cards/card';
 import { QuizService, Rating } from './quiz.service';
 
-/** Max cards per study session. */
+/** Max cards per study session (practice mode has no limit). */
 export const SESSION_SIZE = 10;
 
 @Component({
@@ -16,6 +17,13 @@ export const SESSION_SIZE = 10;
 export class Quiz {
   private readonly quizService = inject(QuizService);
   private readonly categoriesService = inject(CategoriesService);
+  private readonly cardsService = inject(CardsService);
+
+  /**
+   * Practice mode (?mode=practice): every card in the category and its subcategories, ignoring
+   * the schedule. Answers aren't rated, so practising doesn't change when cards are due.
+   */
+  protected readonly practice = signal(false);
 
   /** Category being studied (from ?category=), null = all categories. */
   protected readonly categoryId = signal<number | null>(null);
@@ -50,18 +58,22 @@ export class Quiz {
       .subscribe((params) => {
         const id = Number(params.get('category'));
         this.categoryId.set(Number.isInteger(id) && id > 0 ? id : null);
+        this.practice.set(params.get('mode') === 'practice');
         this.loadCategoryName();
         this.start();
       });
   }
 
-  /** Loads the cards that are due and starts a new session. */
+  /** Loads the cards (due ones, or all of them in practice mode) and starts a new session. */
   protected start() {
     this.loading.set(true);
     this.loadFailed.set(false);
-    this.quizService.due(this.categoryId()).subscribe({
-      next: (due) => {
-        this.session.set(shuffle(due.slice(0, SESSION_SIZE)));
+    const cards$ = this.practice()
+      ? this.cardsService.list(this.categoryId())
+      : this.quizService.due(this.categoryId());
+    cards$.subscribe({
+      next: (cards) => {
+        this.session.set(shuffle(this.practice() ? cards : cards.slice(0, SESSION_SIZE)));
         this.index.set(0);
         this.revealed.set(false);
         this.loading.set(false);
@@ -84,6 +96,20 @@ export class Quiz {
 
   protected reveal() {
     this.revealed.set(true);
+  }
+
+  /** Go through the same cards again (reshuffled), unrated, so the schedule isn't touched. */
+  protected retake() {
+    this.practice.set(true);
+    this.session.update((cards) => shuffle(cards));
+    this.index.set(0);
+    this.revealed.set(false);
+  }
+
+  /** Practice mode: move on without rating. */
+  protected next() {
+    this.index.update((i) => i + 1);
+    this.revealed.set(false);
   }
 
   protected rate(rating: Rating) {

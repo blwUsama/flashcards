@@ -113,9 +113,60 @@ describe('Quiz', () => {
     http
       .expectOne((req) => req.url === '/api/quiz/due' && req.params.get('categoryId') === '3')
       .flush(makeCards(2));
-    http.expectOne('/api/categories').flush([{ id: 3, name: 'Birds', parentId: null, cardCount: 2, dueCount: 2 }]);
+    http
+      .expectOne('/api/categories')
+      .flush([{ id: 3, name: 'Birds', parentId: null, cardCount: 2, dueCount: 2 }]);
     await harness.fixture.whenStable();
     expect(harness.routeNativeElement!.textContent).toContain('Birds');
     expect(harness.routeNativeElement!.textContent).toContain('Card 1 of 2');
+  });
+
+  it('practice mode: every card in the category (no limit), Next instead of rating', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/quiz?category=3&mode=practice', Quiz);
+    http
+      .expectOne((req) => req.url === '/api/cards' && req.params.get('categoryId') === '3')
+      .flush(makeCards(SESSION_SIZE + 2));
+    http
+      .expectOne('/api/categories')
+      .flush([{ id: 3, name: 'People', parentId: null, cardCount: 12, dueCount: 0 }]);
+    await harness.fixture.whenStable();
+    const el = harness.routeNativeElement!;
+    const click = async (label: string) => {
+      [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === label)!.click();
+      await harness.fixture.whenStable();
+    };
+
+    expect(el.textContent).toContain('Practice');
+    expect(el.textContent).toContain(`Card 1 of ${SESSION_SIZE + 2}`);
+    await click('Show answer');
+    expect(el.textContent).not.toContain('How well did you remember it?');
+    await click('Next'); // no review request: http.verify() in afterEach would fail otherwise
+    expect(el.textContent).toContain(`Card 2 of ${SESSION_SIZE + 2}`);
+  });
+
+  it('offers practice when nothing is due', async () => {
+    const { el } = await render([]);
+    expect(el.textContent).toContain('Practice all cards anyway');
+  });
+
+  it('"Retake these cards" replays the same cards without rating them', async () => {
+    const { fixture, el, click, currentCard } = await render(makeCards(2));
+    for (let i = 0; i < 2; i++) {
+      const card = currentCard();
+      await click('Show answer');
+      await click('Good');
+      http.expectOne(`/api/cards/${card.id}/review`).flush(card);
+      await fixture.whenStable();
+    }
+    expect(el.textContent).toContain('Done!');
+
+    await click('Retake these cards');
+    expect(el.textContent).toContain('Card 1 of 2');
+    await click('Show answer');
+    await click('Next'); // unrated: no request (verified in afterEach)
+    await click('Show answer');
+    await click('Next');
+    expect(el.textContent).toContain('You practiced 2 cards.');
   });
 });

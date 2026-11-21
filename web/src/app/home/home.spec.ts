@@ -52,8 +52,14 @@ describe('Home', () => {
     const rows = [...el.querySelectorAll('li')].map((li) =>
       li.textContent!.replace(/\s+/g, ' ').trim(),
     );
-    expect(rows).toEqual(['Birds 1 due · 3 cards Study', 'Cars 0 due · 2 cards Nothing due']);
+    expect(rows).toEqual([
+      'Birds 1 due · 3 cards Study Practice all',
+      'Cars 0 due · 2 cards Nothing due Practice all',
+    ]);
     expect(el.querySelector('li a')?.getAttribute('href')).toBe('/quiz?category=1');
+    expect([...el.querySelectorAll('li a')].at(-1)?.getAttribute('href')).toBe(
+      '/quiz?category=2&mode=practice',
+    );
   });
 
   it('shows subcategories indented under their parent', async () => {
