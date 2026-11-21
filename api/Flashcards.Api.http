@@ -25,3 +25,7 @@ Content-Type: application/json
 DELETE {{host}}/api/cards/1
 
 ###
+
+GET {{host}}/api/quiz/due
+
+###

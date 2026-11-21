@@ -23,5 +23,6 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet("/api/health", () => "ok");
 app.MapCardEndpoints();
+app.MapQuizEndpoints();
 
 app.Run();
