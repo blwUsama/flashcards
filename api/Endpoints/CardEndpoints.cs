@@ -1,9 +1,12 @@
 using Flashcards.Api.Data;
+using Flashcards.Api.Scheduling;
 using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Endpoints;
 
 public record CardInput(string? Question, string? Answer);
+
+public record ReviewInput(Rating? Rating);
 
 public static class CardEndpoints
 {
@@ -42,6 +45,30 @@ public static class CardEndpoints
         {
             var deleted = await db.Cards.Where(c => c.Id == id).ExecuteDeleteAsync();
             return deleted > 0 ? Results.NoContent() : Results.NotFound();
+        });
+
+        // Record how well the card was remembered and schedule its next review (SM-2).
+        cards.MapPost("/{id:int}/review", async (int id, ReviewInput input, AppDbContext db) =>
+        {
+            if (input.Rating is not { } rating)
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["rating"] = ["Rating is required: forgot, hard, good or easy."],
+                });
+
+            var card = await db.Cards.FindAsync(id);
+            if (card is null) return Results.NotFound();
+
+            var next = Sm2.Review(new ReviewState(card.Repetitions, card.Interval, card.Ease), rating);
+            card.Repetitions = next.Repetitions;
+            card.Interval = next.Interval;
+            card.Ease = next.Ease;
+            // Due from local midnight of that day, so "tomorrow" means tomorrow morning,
+            // not exactly 24 hours from now. (Local = the machine running the API.)
+            card.DueDate = DateTime.Today.AddDays(next.Interval).ToUniversalTime();
+
+            await db.SaveChangesAsync();
+            return Results.Ok(card);
         });
     }
 

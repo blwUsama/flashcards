@@ -29,3 +29,10 @@ DELETE {{host}}/api/cards/1
 GET {{host}}/api/quiz/due
 
 ###
+
+POST {{host}}/api/cards/1/review
+Content-Type: application/json
+
+{ "rating": "good" }
+
+###
