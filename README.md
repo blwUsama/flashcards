@@ -33,3 +33,13 @@ Migrations are applied automatically when the API starts.
 cd api.Tests && dotnet test           # API (SM-2 scheduler)
 cd web && npx ng test --watch=false   # web app
 ```
+
+## Import a folder of images
+
+One sub-folder per answer (`<folder>/<Answer>/<image>`). With the API running:
+
+```
+python3 scripts/import_folder.py <folder> "<Category name>"
+```
+
+Each image becomes a "Who is this?" card whose answer is the sub-folder name. Safe to re-run.
