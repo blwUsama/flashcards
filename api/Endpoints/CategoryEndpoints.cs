@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Endpoints;
 
-public record CategoryInput(string? Name);
+public record CategoryInput(string? Name, int? ParentId = null);
 
 public record CategoryDto(int Id, string Name, int? ParentId, int CardCount, int DueCount);
 
@@ -34,10 +34,10 @@ public static class CategoryEndpoints
         {
             if (await Validate(input, db, exceptId: null) is { } errors) return Results.ValidationProblem(errors);
 
-            var category = new Category { Name = input.Name!.Trim() };
+            var category = new Category { Name = input.Name!.Trim(), ParentId = input.ParentId };
             db.Categories.Add(category);
             await db.SaveChangesAsync();
-            return Results.Created($"/api/categories/{category.Id}", new CategoryDto(category.Id, category.Name, null, 0, 0));
+            return Results.Created($"/api/categories/{category.Id}", new CategoryDto(category.Id, category.Name, category.ParentId, 0, 0));
         });
 
         categories.MapPut("/{id:int}", async (int id, CategoryInput input, AppDbContext db) =>
@@ -47,6 +47,7 @@ public static class CategoryEndpoints
             if (await Validate(input, db, exceptId: id) is { } errors) return Results.ValidationProblem(errors);
 
             category.Name = input.Name!.Trim();
+            category.ParentId = input.ParentId;
             await db.SaveChangesAsync();
 
             var now = DateTime.UtcNow;
@@ -69,14 +70,25 @@ public static class CategoryEndpoints
         });
     }
 
-    // Name required and unique (case-insensitive). Top-level only for now.
+    // Name required and unique among siblings (case-insensitive). Parent must exist, and a category
+    // can't be moved under itself or anything below it (that would make a loop).
     private static async Task<Dictionary<string, string[]>?> Validate(CategoryInput input, AppDbContext db, int? exceptId)
     {
         var name = input.Name?.Trim();
         if (string.IsNullOrEmpty(name))
             return new() { ["name"] = ["Name is required."] };
+
+        if (input.ParentId is { } parentId)
+        {
+            var all = await db.Categories.AsNoTracking().ToListAsync();
+            if (all.All(c => c.Id != parentId))
+                return new() { ["parentId"] = ["Parent category does not exist."] };
+            if (exceptId is { } id && CategoryTree.SubtreeIds(all, id).Contains(parentId))
+                return new() { ["parentId"] = ["A category can't be moved under itself or its subcategories."] };
+        }
+
         var taken = await db.Categories.AnyAsync(c =>
-            c.ParentId == null && c.Id != exceptId && c.Name.ToLower() == name.ToLower());
-        return taken ? new() { ["name"] = [$"A category named \"{name}\" already exists."] } : null;
+            c.ParentId == input.ParentId && c.Id != exceptId && c.Name.ToLower() == name.ToLower());
+        return taken ? new() { ["name"] = [$"A category named \"{name}\" already exists here."] } : null;
     }
 }
