@@ -3,3 +3,26 @@
 A general-purpose learning app. Each card has a question (text or an image) and a hidden answer — e.g. a bird photo and its species name. Cards are organized into nested categories (Vehicles → Cars → Dacia), and you can quiz yourself at any level of the tree. Spaced repetition decides what to review each day.
 
 Stack: Angular + Tailwind (`/web`), ASP.NET Core Web API (`/api`), SQLite.
+
+## Run it locally
+
+Requirements: .NET 10 SDK (on Arch also `aspnet-targeting-pack`), Node.js.
+
+Two terminals:
+
+```
+cd api && dotnet run     # API on http://localhost:5072 (creates api/flashcards.db on first run)
+cd web && npm start      # web app on http://localhost:4200
+```
+
+Open http://localhost:4200. First time in `web/`, run `npm install`.
+
+## Database changes
+
+```
+cd api
+dotnet tool restore                          # once, installs dotnet-ef
+dotnet ef migrations add <Name>              # after changing an entity
+```
+
+Migrations are applied automatically when the API starts.
