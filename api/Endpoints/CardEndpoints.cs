@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Endpoints;
 
-public record CardInput(string? Question, string? Answer, string? ImagePath = null);
+public record CardInput(string? Question, string? Answer, string? ImagePath = null, int? CategoryId = null);
 
 public record ReviewInput(Rating? Rating);
 
@@ -14,19 +14,23 @@ public static class CardEndpoints
     {
         var cards = app.MapGroup("/api/cards");
 
-        // Newest first.
-        cards.MapGet("/", async (AppDbContext db) =>
-            await db.Cards.OrderByDescending(c => c.Id).ToListAsync());
+        // Newest first. Optional ?categoryId= filter.
+        cards.MapGet("/", async (int? categoryId, AppDbContext db) =>
+            await db.Cards
+                .Where(c => categoryId == null || c.CategoryId == categoryId)
+                .OrderByDescending(c => c.Id)
+                .ToListAsync());
 
         cards.MapPost("/", async (CardInput input, AppDbContext db) =>
         {
-            if (Validate(input) is { } errors) return Results.ValidationProblem(errors);
+            if (await Validate(input, db) is { } errors) return Results.ValidationProblem(errors);
 
             var card = new Card
             {
                 Question = input.Question?.Trim() ?? "",
                 Answer = input.Answer!.Trim(),
                 ImagePath = NullIfBlank(input.ImagePath),
+                CategoryId = input.CategoryId,
             };
             db.Cards.Add(card);
             await db.SaveChangesAsync();
@@ -35,7 +39,7 @@ public static class CardEndpoints
 
         cards.MapPut("/{id:int}", async (int id, CardInput input, AppDbContext db) =>
         {
-            if (Validate(input) is { } errors) return Results.ValidationProblem(errors);
+            if (await Validate(input, db) is { } errors) return Results.ValidationProblem(errors);
 
             var card = await db.Cards.FindAsync(id);
             if (card is null) return Results.NotFound();
@@ -43,6 +47,7 @@ public static class CardEndpoints
             card.Question = input.Question?.Trim() ?? "";
             card.Answer = input.Answer!.Trim();
             card.ImagePath = NullIfBlank(input.ImagePath);
+            card.CategoryId = input.CategoryId;
             await db.SaveChangesAsync();
             return Results.Ok(card);
         });
@@ -79,7 +84,7 @@ public static class CardEndpoints
     }
 
     // Returns null when the input is valid.
-    private static Dictionary<string, string[]>? Validate(CardInput input)
+    private static async Task<Dictionary<string, string[]>?> Validate(CardInput input, AppDbContext db)
     {
         var errors = new Dictionary<string, string[]>();
         var imagePath = NullIfBlank(input.ImagePath);
@@ -88,6 +93,8 @@ public static class CardEndpoints
         if (imagePath is not null && !imagePath.StartsWith("/api/images/"))
             errors["imagePath"] = ["Image must be uploaded through /api/images."];
         if (string.IsNullOrWhiteSpace(input.Answer)) errors["answer"] = ["Answer is required."];
+        if (input.CategoryId is { } categoryId && !await db.Categories.AnyAsync(c => c.Id == categoryId))
+            errors["categoryId"] = ["Category does not exist."];
         return errors.Count > 0 ? errors : null;
     }
 
