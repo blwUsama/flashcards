@@ -41,8 +41,8 @@ Plus ✅ practice mode (every card, unrated) and "Retake these cards".
 
 **Done when:** you and a co-owner can play a category against each other and compare stats.
 
-Note: the review schedule is shared (one per card). 2-player games always run in practice mode
-so they never change it.
+Note: the review schedule is shared (one per card). 2-player games work in study and practice mode;
+in study mode the turn player's rating updates the card's schedule (per-player schedules are under Later).
 
 ## Phase 8 — Decks & data ✅
 

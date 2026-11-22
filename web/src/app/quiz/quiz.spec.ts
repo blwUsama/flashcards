@@ -430,4 +430,35 @@ describe('Quiz', () => {
     req.flush(makeCard({ id: 1 }));
     await fixture.whenStable();
   });
+
+  it('2 players also alternate in study mode (each rating goes to the turn player)', async () => {
+    localStorage.setItem('flashcards.playerIds', JSON.stringify([7, 8]));
+    const { fixture, el, click } = await render(makeCards(2), [
+      { id: 7, name: 'Petru', createdAt: '' },
+      { id: 8, name: 'Ana', createdAt: '' },
+    ]);
+    const game = http.expectOne('/api/games');
+    expect(game.request.body).toEqual({ playerIds: [7, 8], categoryId: null, mode: 'study' });
+    game.flush({ id: 9 });
+    await fixture.whenStable();
+
+    for (const [playerId, name] of [
+      [7, 'Petru'],
+      [8, 'Ana'],
+    ] as const) {
+      expect(el.textContent).toContain(`${name}'s turn`);
+      await click('Show answer');
+      await click('Forgot');
+      http.expectOne((r) => r.url.endsWith('/review')).flush(makeCard({ id: 1 }));
+      await fixture.whenStable();
+      expect(http.expectOne('/api/attempts').request.body).toMatchObject({
+        playerId,
+        mode: 'study',
+        gameId: 9,
+      });
+    }
+    http.expectOne('/api/games/9/finish').flush({});
+    await fixture.whenStable();
+    expect(el.textContent).toContain("It's a tie!");
+  });
 });

@@ -33,7 +33,7 @@
       <option [ngValue]="player.id">{{ player.name }}</option>
     }
   </select>
-  @if (practice() && playerId() !== null && players().length > 1) {
+  @if (playerId() !== null && players().length > 1) {
     <label for="opponent">vs</label>
     <select
       id="opponent"
@@ -52,8 +52,6 @@
   }
   @if (players().length === 0) {
     <a routerLink="/players" class="text-blue-600 hover:underline">{{ 'Add players' | t }}</a>
-  } @else if (!practice() && players().length > 1) {
-    <span class="text-gray-400">· {{ '2-player games: use Practice' | t }}</span>
   }
 </div>
 

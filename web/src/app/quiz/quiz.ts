@@ -41,10 +41,8 @@ export class Quiz {
   );
   /** First player (null = guest: nothing recorded). */
   protected readonly playerId = computed(() => this.selectedIds()[0] ?? null);
-  /** Opponent — only in practice mode (2-player games never change the schedule). */
-  protected readonly opponentId = computed(() =>
-    this.practice() ? (this.selectedIds()[1] ?? null) : null,
-  );
+  /** Opponent (null = solo). Works in study and practice mode. */
+  protected readonly opponentId = computed(() => this.selectedIds()[1] ?? null);
   /** Players taking turns in this session: [], [a] or [a, b]. */
   protected readonly activePlayers = computed(() =>
     [this.playerId(), this.opponentId()].filter((id): id is number => id !== null),

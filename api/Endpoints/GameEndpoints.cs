@@ -17,7 +17,7 @@ public static class GameEndpoints
     {
         var games = app.MapGroup("/api/games");
 
-        // Start a game: { playerIds: [1] or [1, 2], categoryId?, mode }. 2-player games must be practice.
+        // Start a game: { playerIds: [1] or [1, 2], categoryId?, mode: study | practice }.
         games.MapPost("/", async (GameInput input, AppDbContext db) =>
         {
             var ids = input.PlayerIds ?? [];
@@ -27,8 +27,6 @@ public static class GameEndpoints
             else if (await db.Players.CountAsync(p => ids.Contains(p.Id)) != ids.Length)
                 errors["playerIds"] = ["Player does not exist."];
             if (input.Mode is null) errors["mode"] = ["Mode is required: study or practice."];
-            else if (input.Mode == AttemptMode.Study && ids.Length == 2)
-                errors["mode"] = ["2-player games are practice only (they don't change the schedule)."];
             if (input.CategoryId is { } categoryId && !await db.Categories.AnyAsync(c => c.Id == categoryId))
                 errors["categoryId"] = ["Category does not exist."];
             if (errors.Count > 0) return Results.ValidationProblem(errors);
