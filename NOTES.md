@@ -1,6 +1,11 @@
 # Notes
 
 ## Where I left off
+- Tags replaced categories (Phase 11): free-form tags on cards, a tag graph with several parents per tag,
+  filters (all / any, each tag including everything below it) in the quiz, card list, online matches and stats,
+  and a Tags page. Old categories were migrated into tags (same-named ones merged into one tag with two parents).
+- Decks: Countries, Flags, History facts, Famous people (20 cards each) in decks/*.json; import with
+  scripts/import_deck.py.
 - Phases 0–4 done, plus a slim Phase 5: categories (flat) — Category entity (adjacency list, ParentId
   unused so far), category on cards, quiz by category from the home page.
 - scripts/import_folder.py imports a folder of <Answer>/<image> as image cards in a category.
@@ -24,4 +29,6 @@
 - A card rated "Forgot" isn't shown again in the same session; it comes back tomorrow.
 - Due dates use the API machine's local midnight — revisit when adding multiple users.
 - Image uploads are only checked by extension + content type (fine for a local single-user app).
-- SQLite treats NULLs as distinct in unique indexes, so top-level category names are checked in the API.
+- Tag names are unique ignoring case; SQLite's NOCASE only folds ASCII, so the API also checks (OrdinalIgnoreCase).
+- EF runs SQLite table rebuilds at the end of a migration, after raw SQL and DROP TABLE — clear references first
+  (see RemoveCategories).

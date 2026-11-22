@@ -89,14 +89,36 @@ Two devices, one match: a 6-letter code to join, live card / turn / scoreboard o
 Later: play over the internet (hosting or a tunnel, plus logins), reconnecting after a dropped connection,
 "both answer the same card" buzzer mode.
 
+## Phase 11 — Tags instead of categories ✅
+
+Free-form tags; tags under broader tags, several parents allowed (a graph, not a tree).
+
+69. `API: tag graph + migration from categories` ✅ — Tag, TagParent (narrower → broader), CardTag (ordered);
+    TagGraph descendants/ancestors, loop check, all/any matching + tests
+70. `API: tags endpoints` ✅ — list with counts, create, rename, set parents, delete (children move up)
+71. `API: tags on cards` ✅ — names in order, new names become tags
+72. `API: filter by tags` ✅ — `?tag=a&tag=b&match=any` on cards and due cards; games record the filter
+73. `web: tags service, graph helpers, tag input` ✅
+74. `web: tags on the Cards page` ✅ — input, chips, filter (all / any, untagged only)
+75. `web: study and practice by tags` ✅ — quiz picker in the URL, tag outline on home
+76. `online matches by tags` ✅
+77. `mix sessions by main tag` ✅ — the equal share per deck uses the first tag
+78. `stats per tag` ✅
+79. `web: Tags page` ✅ — outline, parents, rename, delete, insert between parent and child
+80. `remove categories` ✅ — migration keeps everything as tags
+81. `scripts: import with tags` ✅
+82. `decks: countries, flags, history facts, famous people` ✅ — 20 cards each
+
+**Done when:** you can tag a card "Dacia" and find it when studying Vehicles, Cars or Made in Romania.
+
 ## Later
 
 - **More translations:** cards, players and stats pages in Romanian
-- **Phase 6 leftovers:** categories page (rename, delete, move under… with a parent picker), breadcrumbs
-- **Property-based tests** (FsCheck / fast-check) for category invariants: subtree contains itself,
-  parent count ≥ children, no move creates a loop
-- **Reset schedule** for a category (make every card due again)
-- **Multiple choice** with distractors from sibling categories, then cousins
-- **Inherited settings** (a parent's quiz settings apply to children unless overridden)
+- **Exclude tags** in filters ("Flags but not Africa")
+- **Property-based tests** (FsCheck / fast-check) for tag-graph invariants: descendants contain the tag itself,
+  no link creates a loop, deleting a tag keeps every card reachable from the tags above it
+- **Reset schedule** for a tag (make every card due again)
+- **Multiple choice** with distractors from sibling tags, then cousins
+- **Inherited settings** (a parent tag's quiz settings apply to the tags below unless overridden)
 - **Per-player schedules** (spaced repetition per player instead of per card)
 - Import/export (JSON/CSV), multi-user, move to Postgres

@@ -1,6 +1,6 @@
 # Flashcards
 
-A general-purpose learning app. Each card has a question (text or an image) and a hidden answer — e.g. a bird photo and its species name. Cards are organized into nested categories (Vehicles → Cars → Dacia), and you can quiz yourself at any level of the tree. Spaced repetition decides what to review each day.
+A general-purpose learning app. Each card has a question (text or an image) and a hidden answer — e.g. a bird photo and its species name. Cards carry free-form tags, and tags sit under broader tags — a tag can have several parents (Dacia under Cars and under Made in Romania; Cars under Vehicles). Quiz yourself on any tag and you get every card below it, or combine tags (all of them / any of them). Spaced repetition decides what to review each day.
 
 Stack: Angular + Tailwind (`/web`), ASP.NET Core Web API (`/api`), SQLite.
 
@@ -34,24 +34,47 @@ cd api.Tests && dotnet test           # API (SM-2 scheduler)
 cd web && npx ng test --watch=false   # web app
 ```
 
+## Tags
+
+- Give each card its most specific tags (e.g. `Dacia`); the first one is its **main tag**, used to give every deck
+  an equal share when a session mixes several.
+- On the **Tags** page, put tags under broader ones. A tag can have several parents; loops are refused.
+  "Insert above" puts a new tag between a parent and a child (Vehicles → **Cars** → Dacia) without touching cards.
+  Deleting a tag moves its children up to its parents.
+- Studying a tag includes every tag below it, through any parent: `/quiz?tag=Vehicles` has the Dacia cards.
+  Several tags: `/quiz?tag=Cars&tag=Made in Romania` needs both (Romanian cars), add `&match=any` for either.
+- API: `GET /api/cards?tag=…&tag=…&match=any`, `GET /api/quiz/due?tag=…`, `GET/POST/PUT/DELETE /api/tags`.
+
 ## Import a folder of images
 
 One sub-folder per answer (`<folder>/<Answer>/<image>`). With the API running:
 
 ```
-python3 scripts/import_folder.py <folder> "<Category name>"
+python3 scripts/import_folder.py <folder> "<Tag>" [--parent "<Broader tag>"] [--tag "<Extra tag>"]
 ```
 
 Each image becomes a "Who is this?" card whose answer is the sub-folder name. Safe to re-run.
 
-## Import a JSON deck (text cards)
+## Starter decks
+
+Four decks of 20 cards, tagged into one graph (continents under Geography, eras under History):
 
 ```
-python3 scripts/import_deck.py decks/<deck>.json
+python3 scripts/import_deck.py decks/countries.json decks/flags.json decks/history-facts.json decks/famous-people.json
 ```
 
-Format: `{ "category": "...", "parent": "optional parent", "cards": [{ "question": "...", "answer": "..." }] }`.
-See `decks/example.json`. Safe to re-run.
+Then study e.g. `Europe` (countries, flags and history facts), `Romania`, `20th century` or `Women in history`.
+
+## Import a JSON deck
+
+```
+python3 scripts/import_deck.py decks/<deck>.json [more decks…]
+```
+
+Format: `{ "tag": "...", "parents": ["..."], "links": { "Europe": ["Geography"] }, "cards": [{ "question": "...",
+"answer": "...", "tags": ["..."], "notes": ["..."], "infoUrl": "...", "image": "../media/…" }] }` — everything but
+`tag`, `question` and `answer` is optional; images are relative to the deck file. Older decks with `"category"` /
+`"parent"` still work. See `decks/*.json`. Safe to re-run.
 
 ## Import portraits from Wikimedia (curated presets)
 
@@ -82,7 +105,7 @@ cd web && npm run start:lan   # web app reachable from other devices on port 420
 
 1. Find this computer's address on the network, e.g. `ip -4 addr` (Linux) or `ipconfig` (Windows) → `192.168.1.23`.
 2. On the other device open `http://192.168.1.23:4200/online`. If it doesn't load, allow port 4200 in the firewall.
-3. One player hosts (category, number of cards) and shares the 6-letter code; the other joins with it.
+3. One player hosts (tags, number of cards) and shares the 6-letter code; the other joins with it.
 
 Only the web dev server is opened to the network; it forwards API and match traffic to the API on this computer.
 There are no logins, so don't expose it to the internet as-is.

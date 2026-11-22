@@ -22,7 +22,7 @@ Tags are created as needed. Answers can list alternatives with "/" or "(...)" â€
 Re-running is safe: cards with the same question and answer already under the main tag are skipped.
 
 Usage (API running):
-    python3 scripts/import_deck.py decks/capitals.json [--api http://localhost:5072]
+    python3 scripts/import_deck.py decks/countries.json [--api http://localhost:5072]
 """
 import argparse
 import json
