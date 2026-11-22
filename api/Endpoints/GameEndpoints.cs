@@ -3,13 +3,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Endpoints;
 
-public record GameInput(int[]? PlayerIds, int? CategoryId, AttemptMode? Mode);
+/// <summary>Match: "all" (default) or "any", as in the card filters.</summary>
+public record GameInput(int[]? PlayerIds, int? CategoryId, AttemptMode? Mode, List<string>? Tags = null, string? Match = null);
 
 public record PlayerScore(int PlayerId, string Name, int Answered, int Correct);
 
 /// <summary>A game with live scores. WinnerId is set once finished with 2 players and no tie.</summary>
-public record GameResult(int Id, int? CategoryId, AttemptMode Mode, DateTime CreatedAt, DateTime? FinishedAt,
-    List<PlayerScore> Scores, int? WinnerId);
+public record GameResult(int Id, int? CategoryId, List<string> Tags, bool MatchAny, AttemptMode Mode, DateTime CreatedAt,
+    DateTime? FinishedAt, List<PlayerScore> Scores, int? WinnerId);
 
 public static class GameEndpoints
 {
@@ -17,7 +18,7 @@ public static class GameEndpoints
     {
         var games = app.MapGroup("/api/games");
 
-        // Start a game: { playerIds: [1] or [1, 2], categoryId?, mode: study | practice }.
+        // Start a game: { playerIds: [1] or [1, 2], categoryId?, tags?, match?, mode: study | practice }.
         games.MapPost("/", async (GameInput input, AppDbContext db) =>
         {
             var ids = input.PlayerIds ?? [];
@@ -34,6 +35,8 @@ public static class GameEndpoints
             var game = new Game
             {
                 CategoryId = input.CategoryId,
+                Tags = TagFilter.CleanNames(input.Tags),
+                MatchAny = TagFilter.IsAny(input.Match),
                 Mode = input.Mode!.Value,
                 Players = ids.Select((id, seat) => new GamePlayer { PlayerId = id, Seat = seat }).ToList(),
             };
@@ -72,6 +75,6 @@ public static class GameEndpoints
         int? winner = game.FinishedAt is not null && scores.Count == 2 && scores[0].Correct != scores[1].Correct
             ? scores.MaxBy(s => s.Correct)!.PlayerId
             : null;
-        return new GameResult(game.Id, game.CategoryId, game.Mode, game.CreatedAt, game.FinishedAt, scores, winner);
+        return new GameResult(game.Id, game.CategoryId, game.Tags, game.MatchAny, game.Mode, game.CreatedAt, game.FinishedAt, scores, winner);
     }
 }

@@ -5,6 +5,10 @@ public class Game
 {
     public int Id { get; set; }
     public int? CategoryId { get; set; }
+    /// <summary>The tag filter the game was played with (empty = all cards).</summary>
+    public List<string> Tags { get; set; } = [];
+    /// <summary>True when cards needed only one of the tags (match=any) instead of all of them.</summary>
+    public bool MatchAny { get; set; }
     public AttemptMode Mode { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? FinishedAt { get; set; }

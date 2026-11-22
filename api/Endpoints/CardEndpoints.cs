@@ -22,8 +22,9 @@ public static class CardEndpoints
     {
         var cards = app.MapGroup("/api/cards");
 
-        // Stored (shuffled) order. Optional ?categoryId= filter (includes subcategories).
-        cards.MapGet("/", async (int? categoryId, AppDbContext db) =>
+        // Stored (shuffled) order. Optional ?categoryId= filter (includes subcategories),
+        // optional ?tag=a&tag=b[&match=any] filter (see TagFilter).
+        cards.MapGet("/", async (int? categoryId, string[]? tag, string? match, AppDbContext db) =>
         {
             var query = db.CardsWithTags();
             if (categoryId is { } id)
@@ -31,6 +32,7 @@ public static class CardEndpoints
                 var ids = await CategoryTree.SubtreeIdsAsync(db, id);
                 query = query.Where(c => c.CategoryId != null && ids.Contains(c.CategoryId.Value));
             }
+            query = await TagFilter.ApplyAsync(query, db, tag, TagFilter.IsAny(match));
             return await query.OrderBy(c => c.Position).ThenBy(c => c.Id).ToListAsync();
         });
 
