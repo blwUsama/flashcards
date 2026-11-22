@@ -43,3 +43,12 @@ python3 scripts/import_folder.py <folder> "<Category name>"
 ```
 
 Each image becomes a "Who is this?" card whose answer is the sub-folder name. Safe to re-run.
+
+## Import a JSON deck (text cards)
+
+```
+python3 scripts/import_deck.py decks/<deck>.json
+```
+
+Format: `{ "category": "...", "parent": "optional parent", "cards": [{ "question": "...", "answer": "..." }] }`.
+See `decks/example.json`. Safe to re-run.
