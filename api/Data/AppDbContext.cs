@@ -8,6 +8,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Card> Cards => Set<Card>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Player> Players => Set<Player>();
+    public DbSet<Attempt> Attempts => Set<Attempt>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,6 +23,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         // Names are unique among siblings.
         modelBuilder.Entity<Category>().HasIndex(c => new { c.ParentId, c.Name }).IsUnique();
         modelBuilder.Entity<Player>().HasIndex(p => p.Name).IsUnique();
+        // Attempts belong to a player and a card; deleting either deletes its attempts.
+        modelBuilder.Entity<Attempt>().HasOne<Player>().WithMany().HasForeignKey(a => a.PlayerId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Attempt>().HasOne<Card>().WithMany().HasForeignKey(a => a.CardId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Attempt>().Property(a => a.Mode).HasConversion<string>();
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
