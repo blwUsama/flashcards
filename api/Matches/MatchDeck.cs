@@ -32,7 +32,8 @@ public static class MatchDeck
 
     /// <summary>
     /// Spreads every group evenly: a group with n of the N cards gets n evenly spaced slots (random jitter),
-    /// then same-group neighbours are separated by moving the nearest fitting card forward.
+    /// then same-group neighbours are separated by moving the nearest later card of another group forward, or,
+    /// when the rest is all one group, by moving the card back into an earlier gap between two other groups.
     /// </summary>
     public static List<T> Interleave<T, TKey>(List<T> cards, Func<T, TKey> groupOf, Random rng)
     {
@@ -49,14 +50,24 @@ public static class MatchDeck
 
         for (var i = 1; i < ordered.Count; i++)
         {
-            var before = groupOf(ordered[i - 1]);
             var current = groupOf(ordered[i]);
-            if (!same.Equals(current, before)) continue;
-            var j = ordered.FindIndex(i + 1, c => !same.Equals(groupOf(c), before) && !same.Equals(groupOf(c), current));
-            if (j < 0) continue;
-            var moved = ordered[j];
-            ordered.RemoveAt(j);
-            ordered.Insert(i, moved);
+            if (!same.Equals(current, groupOf(ordered[i - 1]))) continue;
+            var later = ordered.FindIndex(i + 1, c => !same.Equals(groupOf(c), current));
+            if (later >= 0)
+            {
+                var pulled = ordered[later];
+                ordered.RemoveAt(later);
+                ordered.Insert(i, pulled);
+                continue;
+            }
+            var gap = -1;
+            for (var k = 0; k < i && gap < 0; k++)
+                if (!same.Equals(groupOf(ordered[k]), current) && (k == 0 || !same.Equals(groupOf(ordered[k - 1]), current)))
+                    gap = k;
+            if (gap < 0) continue;
+            var moved = ordered[i];
+            ordered.RemoveAt(i);
+            ordered.Insert(gap, moved); // the pair now at (i, i + 1) is checked next
         }
         return ordered;
     }

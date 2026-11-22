@@ -41,6 +41,25 @@ public class MatchDeckTests
     }
 
     [Fact]
+    public void No_deck_twice_in_a_row_even_at_the_end_of_the_deal()
+    {
+        // 6 + 5 + 4 cards used to end with two of a kind about once in 200 deals.
+        List<C> cards = [.. Deck(1, 6, 1), .. Deck(2, 5, 100), .. Deck(3, 4, 200)];
+        for (var run = 0; run < 2000; run++)
+        {
+            var dealt = MatchDeck.Deal(cards, c => c.Cat, null);
+            for (var i = 1; i < dealt.Count; i++) Assert.NotEqual(dealt[i - 1].Cat, dealt[i].Cat);
+        }
+    }
+
+    [Fact]
+    public void A_run_that_cannot_be_avoided_stays()
+    {
+        var dealt = MatchDeck.Deal([.. Deck(1, 5, 1), .. Deck(2, 1, 100)], c => c.Cat, null);
+        Assert.Equal(6, dealt.Count);
+    }
+
+    [Fact]
     public void No_size_deals_every_card_once()
     {
         var dealt = MatchDeck.Deal(FiveDecks, c => c.Cat, null);

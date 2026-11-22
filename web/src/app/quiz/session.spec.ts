@@ -28,9 +28,10 @@ describe('session helpers', () => {
     expect(pickDue(deck(1, 5, 1), null).length).toBe(5);
   });
 
-  it('interleave: same cards, and no deck twice in a row when avoidable', () => {
+  it('interleave: same cards, and no deck twice in a row when avoidable (also at the end)', () => {
+    // These decks used to end with two of a kind about once in 200 sessions.
     const cards = [...deck(1, 6, 1), ...deck(2, 5, 100), ...deck(3, 4, 200)];
-    for (let run = 0; run < 30; run++) {
+    for (let run = 0; run < 2000; run++) {
       const mixed = interleave(cards);
       expect(mixed.map((c) => c.id).sort((a, b) => a - b)).toEqual(
         cards.map((c) => c.id).sort((a, b) => a - b),

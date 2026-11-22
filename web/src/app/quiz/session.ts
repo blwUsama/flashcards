@@ -71,19 +71,27 @@ export function interleave(cards: Card[]): Card[] {
 }
 
 /**
- * Where the same group would come twice in a row, pulls the nearest later card of another group
- * (also different from the card it lands before) into that spot. Anything left adjacent behind it is
- * handled as the pass moves on; only an unavoidable run (one group left) stays.
+ * Where the same group would come twice in a row, pulls the nearest later card of another group into that
+ * spot. When nothing later fits (the rest is all this group, e.g. at the end of a session), moves this card back
+ * into an earlier gap between two other groups instead. Only an unavoidable run stays.
  */
 function separateNeighbours(cards: Card[]): Card[] {
   const result = [...cards];
   for (let i = 1; i < result.length; i++) {
-    const before = groupOf(result[i - 1]);
-    if (groupOf(result[i]) !== before) continue;
-    const j = result.findIndex((c, k) => k > i && groupOf(c) !== before && groupOf(c) !== groupOf(result[i]));
-    if (j < 0) continue;
-    const [moved] = result.splice(j, 1);
-    result.splice(i, 0, moved);
+    const current = groupOf(result[i]);
+    if (current !== groupOf(result[i - 1])) continue;
+    const later = result.findIndex((c, k) => k > i && groupOf(c) !== current);
+    if (later >= 0) {
+      const [moved] = result.splice(later, 1);
+      result.splice(i, 0, moved);
+      continue;
+    }
+    const gap = result.findIndex(
+      (c, k) => k < i && groupOf(c) !== current && (k === 0 || groupOf(result[k - 1]) !== current),
+    );
+    if (gap < 0) continue;
+    const [moved] = result.splice(i, 1);
+    result.splice(gap, 0, moved); // the pair now at (i, i + 1) is checked next
   }
   return result;
 }
