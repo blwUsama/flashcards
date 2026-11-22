@@ -178,4 +178,41 @@ describe('OnlinePage lobby', () => {
     expect(el.querySelector('#matchResult')!.textContent).toContain('🏆 Ana wins!');
     expect(el.querySelector('#matchResult')!.textContent).toContain('Petru 0 – 1 Ana');
   });
+
+  it('keyboard: ↓ gives up on my turn, Enter moves on after the reveal', async () => {
+    localStorage.setItem('flashcards.playerIds', JSON.stringify([2]));
+    const { fixture, el } = await render();
+    const playing: MatchState = {
+      ...lobby([
+        { id: 1, name: 'Petru', connected: true },
+        { id: 2, name: 'Ana', connected: true },
+      ]),
+      status: 'playing',
+      index: 0,
+      total: 2,
+      turnPlayerId: 2,
+      card: { id: 7, question: 'Q', imagePath: null, moreImagePaths: [], imageCredit: null },
+    };
+    client.state.set(playing);
+    await fixture.whenStable();
+    const input = el.querySelector('#onlineGuess') as HTMLInputElement;
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(client.answer).toHaveBeenCalledWith(null);
+
+    client.state.set({
+      ...playing,
+      reveal: {
+        playerId: 2,
+        guessed: null,
+        correct: false,
+        kind: 'wrong',
+        answer: 'A',
+        infoUrl: null,
+        notes: [],
+      },
+    });
+    await fixture.whenStable();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(client.next).toHaveBeenCalled();
+  });
 });

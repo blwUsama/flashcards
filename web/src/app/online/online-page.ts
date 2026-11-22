@@ -1,4 +1,13 @@
-import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Category } from '../categories/category';
@@ -15,6 +24,7 @@ import { ImageCarousel } from '../images/image-carousel';
   selector: 'app-online-page',
   imports: [FormsModule, RouterLink, ImageCarousel],
   templateUrl: './online-page.html',
+  host: { '(document:keydown)': 'onKey($event)' },
 })
 export class OnlinePage implements OnDestroy {
   protected readonly match = inject(MatchClient);
@@ -96,6 +106,40 @@ export class OnlinePage implements OnDestroy {
     const card = this.state()?.card;
     return card?.imagePath ? [card.imagePath, ...card.moreImagePaths] : [];
   });
+
+  private readonly guessInput = viewChild<ElementRef<HTMLInputElement>>('guessInput');
+  private readonly focusOnTurn = effect(() => this.guessInput()?.nativeElement.focus());
+
+  /**
+   * Keyboard play, same keys as the quiz: Enter checks (in the box), ↓ gives up, ↑ goes to the box,
+   * Esc leaves it; after the reveal Enter or ↑ moves to the next card.
+   */
+  protected onKey(event: KeyboardEvent) {
+    const s = this.state();
+    if (!s || s.status !== 'playing') return;
+    const target = event.target as HTMLElement | null;
+    const input = this.guessInput()?.nativeElement;
+    if (input && target === input) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.giveUp();
+      } else if (event.key === 'Escape') {
+        input.blur();
+      }
+      return;
+    }
+    if (target && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName)) return;
+    if (s.reveal && (event.key === 'Enter' || event.key === 'ArrowUp')) {
+      event.preventDefault();
+      if (!this.busy()) this.next();
+    } else if (this.myTurn() && event.key === 'ArrowUp') {
+      event.preventDefault();
+      input?.focus();
+    } else if (this.myTurn() && event.key === 'ArrowDown') {
+      event.preventDefault();
+      this.giveUp();
+    }
+  }
 
   protected playerName(id: number | null | undefined) {
     return this.state()?.players.find((p) => p.id === id)?.name ?? '?';
