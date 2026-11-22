@@ -86,6 +86,8 @@ Two devices, one match: a 6-letter code to join, live card / turn / scoreboard o
 
 **Done when:** you and your co-owner can play one match from two devices on the same network.
 
+69b. `online: chat in each room` ✅ — SendChat on the hub, last 50 messages in the room state, chat panel
+
 Later: play over the internet (hosting or a tunnel, plus logins), reconnecting after a dropped connection,
 "both answer the same card" buzzer mode.
 
