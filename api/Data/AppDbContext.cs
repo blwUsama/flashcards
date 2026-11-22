@@ -7,6 +7,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Card> Cards => Set<Card>();
     public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Player> Players => Set<Player>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -20,6 +21,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .OnDelete(DeleteBehavior.Restrict);
         // Names are unique among siblings.
         modelBuilder.Entity<Category>().HasIndex(c => new { c.ParentId, c.Name }).IsUnique();
+        modelBuilder.Entity<Player>().HasIndex(p => p.Name).IsUnique();
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

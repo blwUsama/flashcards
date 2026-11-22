@@ -80,6 +80,27 @@ namespace Flashcards.Api.Migrations
                     b.ToTable("Categories");
                 });
 
+            modelBuilder.Entity("Flashcards.Api.Data.Player", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Players");
+                });
+
             modelBuilder.Entity("Flashcards.Api.Data.Card", b =>
                 {
                     b.HasOne("Flashcards.Api.Data.Category", null)

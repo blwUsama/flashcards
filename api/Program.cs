@@ -31,5 +31,6 @@ app.MapCardEndpoints();
 app.MapQuizEndpoints();
 app.MapImageEndpoints();
 app.MapCategoryEndpoints();
+app.MapPlayerEndpoints();
 
 app.Run();
