@@ -366,4 +366,13 @@ describe('Quiz', () => {
     expect(TestBed.inject(Router).url).toBe('/quiz?category=2&mode=practice');
     expect(el.querySelector('h2')!.textContent).toContain('Women in history');
   });
+
+  it('shows a "More info" link with the answer when the card has one', async () => {
+    const { el, click } = await render([makeCard({ id: 1, infoUrl: 'https://example.org/a1' })]);
+    expect(el.querySelector('a[href="https://example.org/a1"]')).toBeNull();
+    await click('Show answer');
+    const link = el.querySelector('a[href="https://example.org/a1"]') as HTMLAnchorElement;
+    expect(link.textContent).toContain('More info');
+    expect(link.target).toBe('_blank');
+  });
 });

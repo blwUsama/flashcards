@@ -21,6 +21,17 @@
     />
   </label>
   <label class="block">
+    <span class="text-sm font-medium text-gray-700">More info link</span>
+    <span class="text-sm text-gray-500"> — optional</span>
+    <input
+      name="infoUrl"
+      type="url"
+      [(ngModel)]="infoUrl"
+      placeholder="https://…"
+      class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+    />
+  </label>
+  <label class="block">
     <span class="text-sm font-medium text-gray-700">Category</span>
     <select
       name="categoryId"
@@ -82,6 +93,13 @@
             <input
               name="editAnswer"
               [(ngModel)]="editAnswer"
+              class="block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+            />
+            <input
+              name="editInfoUrl"
+              type="url"
+              [(ngModel)]="editInfoUrl"
+              placeholder="More info link (optional)"
               class="block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
             />
             <div class="flex gap-2">

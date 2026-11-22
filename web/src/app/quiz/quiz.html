@@ -183,6 +183,16 @@
         <hr class="my-6 border-gray-200" />
         <p class="text-sm uppercase tracking-wide text-gray-500">Answer</p>
         <p class="mt-2 text-2xl font-semibold text-blue-700 break-words">{{ card.answer }}</p>
+        @if (card.infoUrl) {
+          <a
+            [href]="card.infoUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-1 inline-block text-sm text-blue-600 hover:underline"
+          >
+            More info ↗
+          </a>
+        }
 
         @if (practice()) {
           <button

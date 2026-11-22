@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Flashcards.Api.Endpoints;
 
 public record CardInput(string? Question, string? Answer, string? ImagePath = null, int? CategoryId = null,
-    string? ImageCredit = null);
+    string? ImageCredit = null, string? InfoUrl = null);
 
 public record ReviewInput(Rating? Rating);
 
@@ -38,6 +38,7 @@ public static class CardEndpoints
                 ImagePath = NullIfBlank(input.ImagePath),
                 CategoryId = input.CategoryId,
                 ImageCredit = NullIfBlank(input.ImageCredit),
+                InfoUrl = NullIfBlank(input.InfoUrl),
             };
             db.Cards.Add(card);
             await db.SaveChangesAsync();
@@ -56,6 +57,7 @@ public static class CardEndpoints
             card.ImagePath = NullIfBlank(input.ImagePath);
             card.CategoryId = input.CategoryId;
             if (input.ImageCredit is not null) card.ImageCredit = NullIfBlank(input.ImageCredit);
+            card.InfoUrl = NullIfBlank(input.InfoUrl);
             await db.SaveChangesAsync();
             return Results.Ok(card);
         });
@@ -101,6 +103,9 @@ public static class CardEndpoints
         if (imagePath is not null && !imagePath.StartsWith("/api/images/"))
             errors["imagePath"] = ["Image must be uploaded through /api/images."];
         if (string.IsNullOrWhiteSpace(input.Answer)) errors["answer"] = ["Answer is required."];
+        if (NullIfBlank(input.InfoUrl) is { } url &&
+            !(Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == "http" || uri.Scheme == "https")))
+            errors["infoUrl"] = ["Link must start with http:// or https://"];
         if (input.CategoryId is { } categoryId && !await db.Categories.AnyAsync(c => c.Id == categoryId))
             errors["categoryId"] = ["Category does not exist."];
         return errors.Count > 0 ? errors : null;

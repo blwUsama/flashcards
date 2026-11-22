@@ -81,6 +81,9 @@ namespace Flashcards.Api.Migrations
                     b.Property<string>("ImagePath")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("InfoUrl")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Interval")
                         .HasColumnType("INTEGER");
 

@@ -37,6 +37,7 @@ export class CardList {
   protected readonly answer = signal('');
   protected readonly imagePath = signal<string | null>(null);
   protected readonly categoryId = signal<number | null>(null);
+  protected readonly infoUrl = signal('');
   protected readonly saving = signal(false);
   protected readonly saveFailed = signal(false);
   protected readonly canAdd = computed(
@@ -50,6 +51,7 @@ export class CardList {
   protected readonly editAnswer = signal('');
   protected readonly editImagePath = signal<string | null>(null);
   protected readonly editCategoryId = signal<number | null>(null);
+  protected readonly editInfoUrl = signal('');
   protected readonly canSaveEdit = computed(
     () => (!!this.editQuestion().trim() || !!this.editImagePath()) && !!this.editAnswer().trim(),
   );
@@ -75,6 +77,7 @@ export class CardList {
         answer: this.answer(),
         imagePath: this.imagePath(),
         categoryId: this.categoryId(),
+        infoUrl: this.infoUrl().trim() || null,
       })
       .subscribe({
         next: (card) => {
@@ -82,6 +85,7 @@ export class CardList {
           this.question.set('');
           this.answer.set('');
           this.imagePath.set(null);
+          this.infoUrl.set('');
           this.saving.set(false);
         },
         error: () => {
@@ -97,6 +101,7 @@ export class CardList {
     this.editAnswer.set(card.answer);
     this.editImagePath.set(card.imagePath);
     this.editCategoryId.set(card.categoryId);
+    this.editInfoUrl.set(card.infoUrl ?? '');
     this.listError.set(null);
   }
 
@@ -112,6 +117,7 @@ export class CardList {
         answer: this.editAnswer(),
         imagePath: this.editImagePath(),
         categoryId: this.editCategoryId(),
+        infoUrl: this.editInfoUrl().trim() || null,
       })
       .subscribe({
         next: (updated) => {

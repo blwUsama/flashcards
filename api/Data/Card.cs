@@ -9,6 +9,8 @@ public class Card
     public string? ImagePath { get; set; }
     /// <summary>Attribution for the image (author, license, source), required for freely licensed photos.</summary>
     public string? ImageCredit { get; set; }
+    /// <summary>Optional link to learn more (shown with the answer). http(s) only.</summary>
+    public string? InfoUrl { get; set; }
     /// <summary>Category the card belongs to; null = uncategorized.</summary>
     public int? CategoryId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
