@@ -25,6 +25,29 @@ export function pickDue(cards: Card[], size: number | null): Card[] {
 }
 
 /**
+ * Takes an equal share from every category (the category a card sits in, so a parent's own cards are a share
+ * of their own). Takes cards round-robin in each category's order; shares differ by at most one, and when a
+ * category runs out the others fill the gap. `size` null = every card.
+ */
+export function balance(cards: Card[], size: number | null): Card[] {
+  const groups = new Map<number | null, Card[]>();
+  for (const card of cards)
+    groups.set(card.categoryId, [...(groups.get(card.categoryId) ?? []), card]);
+  const queues = shuffle([...groups.values()]);
+  const limit = size ?? cards.length;
+  const picked: Card[] = [];
+  for (let round = 0; picked.length < limit; round++) {
+    const takers = queues.filter((q) => q.length > round);
+    if (takers.length === 0) break;
+    for (const q of takers) {
+      if (picked.length === limit) break;
+      picked.push(q[round]);
+    }
+  }
+  return picked;
+}
+
+/**
  * Spreads categories through a session: at each step take a card from the category with the most cards left,
  * skipping the previous card's category when another one is available. Same cards, better mix.
  */

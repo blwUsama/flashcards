@@ -12,7 +12,7 @@ import { Player } from '../players/player';
 import { PlayersService } from '../players/players.service';
 import { PlayerSelection } from '../players/player-selection';
 import { GamesService } from './games.service';
-import { interleave, pickDue, shuffle } from './session';
+import { balance, interleave, pickDue, shuffle } from './session';
 import { ImageCarousel } from '../images/image-carousel';
 import { TranslatePipe } from '../i18n/i18n';
 
@@ -191,10 +191,10 @@ export class Quiz {
     cards$.subscribe({
       next: (cards) => {
         const size = this.sessionSize();
-        // Study: most overdue days first; practice: a random selection. Then categories are mixed.
-        const picked = interleave(
-          this.practice() ? shuffle(cards).slice(0, size ?? undefined) : pickDue(cards, size),
-        );
+        // Equal share per category. Study: most overdue first within each category; practice: random.
+        // Then the categories are mixed through the session.
+        const ordered = this.practice() ? shuffle(cards) : pickDue(cards, null);
+        const picked = interleave(balance(ordered, size));
         this.beginSession(picked);
         this.loading.set(false);
       },
