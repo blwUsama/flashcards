@@ -59,6 +59,13 @@ See `decks/example.json`. Safe to re-run.
 python3 scripts/import_wikimedia.py us-presidents --parent "People in history"
 python3 scripts/import_wikimedia.py nobel-physics --parent "People in history"
 python3 scripts/import_wikimedia.py famous-romanians --parent "People in history"
+
+# celebrities
+python3 scripts/import_wikimedia.py oscar-best-actor --parent "Celebrities"
+python3 scripts/import_wikimedia.py oscar-best-actress --parent "Celebrities"
+python3 scripts/import_wikimedia.py ballon-dor --parent "Celebrities"
+python3 scripts/import_wikimedia.py f1-champions --parent "Celebrities"
+python3 scripts/import_wikimedia.py grammy-album --parent "Celebrities"
 ```
 
 Images come from Wikimedia Commons with author/license stored as the card's image credit

@@ -6,6 +6,11 @@ Only curated presets are supported (no free-form queries):
     us-presidents       Presidents of the United States
     nobel-physics       Nobel Prize in Physics laureates (best known first)
     famous-romanians    Well-known Romanians (by number of Wikipedia articles)
+    oscar-best-actor    Academy Award for Best Actor winners
+    oscar-best-actress  Academy Award for Best Actress winners
+    ballon-dor          Ballon d'Or winners (football)
+    f1-champions        Formula One world champions
+    grammy-album        Grammy Award for Album of the Year winners
 
 Each card: question "Who is this?", answer = the person's English name, image from Wikimedia
 Commons (a 400px thumbnail) and ImageCredit = author + license, as Commons licenses require.
@@ -38,6 +43,12 @@ PRESETS = {
     "us-presidents": ("US presidents", "?person wdt:P39 wd:Q11696."),
     "nobel-physics": ("Nobel laureates in Physics", "?person wdt:P166 wd:Q38104."),
     "famous-romanians": ("Famous Romanians", "?person wdt:P27 wd:Q218."),
+    # Celebrities
+    "oscar-best-actor": ("Oscar-winning actors", "?person wdt:P166 wd:Q103916."),
+    "oscar-best-actress": ("Oscar-winning actresses", "?person wdt:P166 wd:Q103618."),
+    "ballon-dor": ("Ballon d'Or winners", "?person wdt:P166 wd:Q166177."),
+    "f1-champions": ("Formula One world champions", "?person wdt:P1411|wdt:P166 wd:Q1059384."),
+    "grammy-album": ("Grammy Album of the Year winners", "?person wdt:P166 wd:Q904528."),
 }
 
 
