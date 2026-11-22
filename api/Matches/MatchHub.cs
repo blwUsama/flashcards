@@ -1,5 +1,6 @@
 using Flashcards.Api.Data;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Matches;
 
@@ -30,6 +31,63 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
         var room = Run(() => rooms.Get(code));
         lock (room) Run(() => room.Join(player));
         return await Enter(room, playerId);
+    }
+
+    /// <summary>Host starts: deals the room's category (and subcategories), shuffled, up to its size.</summary>
+    public async Task<MatchState> StartMatch()
+    {
+        var (room, playerId) = Require();
+        var query = db.Cards.AsNoTracking().AsQueryable();
+        if (room.CategoryId is { } cid)
+        {
+            var ids = await CategoryTree.SubtreeIdsAsync(db, cid);
+            query = query.Where(c => c.CategoryId != null && ids.Contains(c.CategoryId.Value));
+        }
+        var all = await query.ToListAsync();
+        var dealt = all.OrderBy(_ => Random.Shared.Next()).Take(room.Size ?? int.MaxValue)
+            .Select(c => new MatchCard(c.Id, c.Question, c.Answer, c.ImagePath, c.MoreImagePaths, c.ImageCredit, c.InfoUrl, c.Notes))
+            .ToList();
+        lock (room) Run(() => room.Start(playerId, dealt));
+
+        var game = new Game
+        {
+            CategoryId = room.CategoryId,
+            Mode = AttemptMode.Practice, // online matches never change the review schedule
+            Players = room.Players.Select((p, seat) => new GamePlayer { PlayerId = p.Id, Seat = seat }).ToList(),
+        };
+        db.Games.Add(game);
+        await db.SaveChangesAsync();
+        room.GameId = game.Id;
+        return await Broadcast(room);
+    }
+
+    /// <summary>The turn player answers (empty = gives up). The server judges it and reveals to both.</summary>
+    public async Task<MatchState> SubmitAnswer(string? guess)
+    {
+        var (room, playerId) = Require();
+        MatchAnswer answer;
+        lock (room) answer = Run(() => room.Answer(playerId, guess));
+        db.Attempts.Add(new Attempt
+        {
+            PlayerId = answer.PlayerId, CardId = answer.CardId, Correct = answer.Correct,
+            Mode = AttemptMode.Practice, GameId = room.GameId,
+        });
+        await db.SaveChangesAsync();
+        return await Broadcast(room);
+    }
+
+    /// <summary>Either player moves to the next card after the reveal; the last one finishes the match.</summary>
+    public async Task<MatchState> NextCard()
+    {
+        var (room, playerId) = Require();
+        bool finished;
+        lock (room) finished = Run(() => room.Next(playerId));
+        if (finished && room.GameId is { } gameId && await db.Games.FindAsync(gameId) is { } game)
+        {
+            game.FinishedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+        }
+        return await Broadcast(room);
     }
 
     public async Task LeaveMatch()
@@ -78,6 +136,11 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
 
     private async Task<MatchPlayer> FindPlayer(int playerId) =>
         await db.Players.FindAsync(playerId) is { } p ? new MatchPlayer(p.Id, p.Name) : throw new HubException("Player does not exist.");
+
+    private (MatchRoom Room, int PlayerId) Require() =>
+        CurrentRoom() is { } room && PlayerId() is { } playerId
+            ? (room, playerId)
+            : throw new HubException("Join a match first.");
 
     private MatchRoom? CurrentRoom() => Context.Items.TryGetValue(RoomKey, out var r) ? r as MatchRoom : null;
     private int? PlayerId() => Context.Items.TryGetValue("player", out var p) ? p as int? : null;

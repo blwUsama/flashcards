@@ -16,6 +16,13 @@ public record PublicCard(int Id, string Question, string? ImagePath, List<string
 
 public record Reveal(int PlayerId, string? Guessed, bool Correct, string Kind, string Answer, string? InfoUrl, List<string> Notes);
 
+/// <summary>A card as the server holds it during a match (answer included — never sent before the reveal).</summary>
+public record MatchCard(int Id, string Question, string Answer, string? ImagePath, List<string> MoreImagePaths,
+    string? ImageCredit, string? InfoUrl, List<string> Notes);
+
+/// <summary>One answer given in the match, for the hub to save as an attempt.</summary>
+public record MatchAnswer(int PlayerId, int CardId, bool Correct);
+
 /// <summary>Thrown for anything a player tried that the room doesn't allow; the message is shown to them.</summary>
 public class MatchException(string message) : Exception(message);
 
@@ -39,6 +46,70 @@ public class MatchRoom(string code, MatchPlayer host, int? categoryId, int? size
     private readonly Dictionary<int, int> scores = new();
 
     public bool IsEmpty => connections.Count == 0;
+
+    // ---- play state ----
+    private List<MatchCard> cards = [];
+    private int index;
+    private Reveal? reveal;
+
+    /// <summary>The game row saved for this match (set by the hub when it starts).</summary>
+    public int? GameId { get; set; }
+
+    public int? TurnPlayerId => Status == MatchStatus.Playing && Players.Count == MaxPlayers ? Players[index % MaxPlayers].Id : null;
+
+    public int? WinnerId
+    {
+        get
+        {
+            if (Status != MatchStatus.Finished || Players.Count < MaxPlayers) return null;
+            int a = scores.GetValueOrDefault(Players[0].Id), b = scores.GetValueOrDefault(Players[1].Id);
+            return a == b ? null : a > b ? Players[0].Id : Players[1].Id;
+        }
+    }
+
+    /// <summary>Host starts with the dealt cards. Needs both players connected and an even, non-empty deck.</summary>
+    public void Start(int playerId, List<MatchCard> dealt)
+    {
+        if (playerId != HostId) throw new MatchException("Only the host can start the match.");
+        if (Status != MatchStatus.Lobby) throw new MatchException("The match has already started.");
+        if (Players.Count < MaxPlayers || Players.Any(p => !connections.ContainsValue(p.Id)))
+            throw new MatchException("Wait for the second player to join.");
+        if (dealt.Count < 2) throw new MatchException("Not enough cards in this category (need at least 2).");
+        cards = dealt.Count % 2 == 0 ? dealt : dealt[..^1]; // same number of turns each
+        index = 0;
+        reveal = null;
+        foreach (var p in Players) scores[p.Id] = 0;
+        Status = MatchStatus.Playing;
+    }
+
+    /// <summary>The turn player answers (null guess = gives up). Returns the answer to save.</summary>
+    public MatchAnswer Answer(int playerId, string? guess)
+    {
+        if (Status != MatchStatus.Playing) throw new MatchException("The match isn't running.");
+        if (playerId != TurnPlayerId) throw new MatchException("It's not your turn.");
+        if (reveal is not null) throw new MatchException("This card was already answered.");
+        var card = cards[index];
+        var result = string.IsNullOrWhiteSpace(guess)
+            ? new Answers.MatchResult(false, Answers.MatchKind.Wrong, "")
+            : Answers.AnswerMatcher.Match(guess, card.Answer);
+        if (result.Correct) scores[playerId] = scores.GetValueOrDefault(playerId) + 1;
+        reveal = new Reveal(playerId, string.IsNullOrWhiteSpace(guess) ? null : guess.Trim(), result.Correct,
+            System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(result.Kind.ToString()), card.Answer, card.InfoUrl, card.Notes);
+        return new MatchAnswer(playerId, card.Id, result.Correct);
+    }
+
+    /// <summary>Either player moves on once the card is revealed. Returns true when the match just finished.</summary>
+    public bool Next(int playerId)
+    {
+        if (Status != MatchStatus.Playing) throw new MatchException("The match isn't running.");
+        if (Players.All(p => p.Id != playerId)) throw new MatchException("You're not in this match.");
+        if (reveal is null) throw new MatchException("Answer the card first.");
+        index++;
+        reveal = null;
+        if (index < cards.Count) return false;
+        Status = MatchStatus.Finished;
+        return true;
+    }
 
     public void Connect(string connectionId, int playerId) => connections[connectionId] = playerId;
 
@@ -69,5 +140,9 @@ public class MatchRoom(string code, MatchPlayer host, int? categoryId, int? size
     public MatchState State() => new(
         Code, Status, CategoryId, Size, HostId,
         Players.Select(p => new MatchPlayerState(p.Id, p.Name, scores.GetValueOrDefault(p.Id), connections.ContainsValue(p.Id))).ToList(),
-        Index: 0, Total: 0, TurnPlayerId: null, Card: null, Reveal: null, WinnerId: null);
+        Index: index, Total: cards.Count, TurnPlayerId: TurnPlayerId,
+        Card: Status == MatchStatus.Playing && index < cards.Count
+            ? new PublicCard(cards[index].Id, cards[index].Question, cards[index].ImagePath, cards[index].MoreImagePaths, cards[index].ImageCredit)
+            : null,
+        Reveal: reveal, WinnerId: WinnerId);
 }
