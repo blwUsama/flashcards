@@ -1,0 +1,110 @@
+import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
+
+export type Lang = 'en' | 'ro';
+const STORAGE_KEY = 'flashcards.lang';
+
+/** UI strings. Keys are short English phrases; {name}-style placeholders are filled from params. */
+const RO: Record<string, string> = {
+  Cards: 'Carduri',
+  Quiz: 'Test',
+  Practice: 'Exersare',
+  Players: 'Jucători',
+  Stats: 'Statistici',
+  'cards due for review': 'carduri de repetat',
+  'card due for review': 'card de repetat',
+  'Study all': 'Studiază tot',
+  Study: 'Studiază',
+  'Practice all': 'Exersează tot',
+  'Nothing due': 'Nimic de repetat',
+  Categories: 'Categorii',
+  'includes subcategories': 'include subcategorii',
+  '{due} due · {cards} cards': '{due} de repetat · {cards} carduri',
+  'All caught up.': 'Ești la zi.',
+  'Add more cards': 'Adaugă carduri',
+  'Loading…': 'Se încarcă…',
+  'Could not load cards. Is the API running?': 'Nu s-au putut încărca cardurile. Rulează API-ul?',
+  Category: 'Categorie',
+  'All categories': 'Toate categoriile',
+  'Playing as': 'Joacă',
+  'Guest (not recorded)': 'Invitat (neînregistrat)',
+  vs: 'vs',
+  'nobody (solo)': 'nimeni (solo)',
+  'Add players': 'Adaugă jucători',
+  '2-player games: use Practice': 'jocuri în 2: folosește Exersare',
+  Question: 'Întrebare',
+  Answer: 'Răspuns',
+  'Type your answer': 'Scrie răspunsul',
+  Check: 'Verifică',
+  'Show answer': 'Arată răspunsul',
+  '✓ Right!': '✓ Corect!',
+  '✗ Wrong': '✗ Greșit',
+  '— you answered “{typed}”': '— ai răspuns „{typed}”',
+  'I was right, count it': 'Am avut dreptate, numără-l',
+  'More info ↗': 'Mai multe ↗',
+  'How well did you remember it?': 'Cât de bine ți-ai amintit?',
+  Forgot: 'Uitat',
+  Hard: 'Greu',
+  Good: 'Bine',
+  Easy: 'Ușor',
+  Next: 'Următorul',
+  'Swipe or use arrow keys: → right · ← wrong · ↑ next':
+    'Glisează sau folosește săgețile: → corect · ← greșit · ↑ următorul',
+  'Card {n} of {total}': 'Cardul {n} din {total}',
+  '{n} right so far': '{n} corecte până acum',
+  "{name}'s turn": 'Rândul lui {name}',
+  'their turn': 'e rândul lor',
+  'Done!': 'Gata!',
+  'You got {right} of {total} right.': 'Ai răspuns corect la {right} din {total}.',
+  '🏆 {name} wins!': '🏆 {name} câștigă!',
+  "It's a tie!": 'Egalitate!',
+  '({n} cards each)': '({n} carduri fiecare)',
+  'Retake these cards': 'Reia aceste carduri',
+  'Practice again': 'Exersează din nou',
+  'Study again': 'Studiază din nou',
+  'All caught up!': 'Ești la zi!',
+  'Nothing is due for review right now.': 'Nu ai nimic de repetat acum.',
+  'Practice all cards anyway': 'Exersează oricum toate cardurile',
+  'No cards here yet.': 'Încă nu sunt carduri aici.',
+  'Add some cards': 'Adaugă carduri',
+};
+
+const DICTIONARIES: Record<Lang, Record<string, string>> = { en: {}, ro: RO };
+
+@Injectable({ providedIn: 'root' })
+export class I18n {
+  readonly lang = signal<Lang>(loadLang());
+
+  setLang(lang: Lang) {
+    this.lang.set(lang);
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      // not remembered if storage is unavailable
+    }
+    document.documentElement.lang = lang;
+  }
+
+  /** Translates an English UI phrase; unknown phrases fall back to English. */
+  t(key: string, params: Record<string, string | number> = {}): string {
+    const text = DICTIONARIES[this.lang()][key] ?? key;
+    return text.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? `{${name}}`));
+  }
+}
+
+/** {{ 'Show answer' | t }} or {{ 'Card {n} of {total}' | t: { n: 1, total: 10 } }} */
+@Pipe({ name: 't', pure: false })
+export class TranslatePipe implements PipeTransform {
+  private readonly i18n = inject(I18n);
+
+  transform(key: string, params?: Record<string, string | number>): string {
+    return this.i18n.t(key, params);
+  }
+}
+
+function loadLang(): Lang {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === 'ro' ? 'ro' : 'en';
+  } catch {
+    return 'en';
+  }
+}

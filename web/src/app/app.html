@@ -1,10 +1,49 @@
 <header class="border-b border-gray-200 bg-white">
   <nav class="mx-auto flex max-w-2xl items-center gap-6 px-4 py-3">
     <h1 class="text-lg font-bold text-blue-600"><a routerLink="/">Flashcards</a></h1>
-    <a routerLink="/cards" routerLinkActive="font-semibold text-gray-900" class="text-gray-600 hover:text-gray-900">Cards</a>
-    <a routerLink="/quiz" routerLinkActive="font-semibold text-gray-900" class="text-gray-600 hover:text-gray-900">Quiz</a>
-    <a routerLink="/players" routerLinkActive="font-semibold text-gray-900" class="text-gray-600 hover:text-gray-900">Players</a>
-    <a routerLink="/stats" routerLinkActive="font-semibold text-gray-900" class="text-gray-600 hover:text-gray-900">Stats</a>
+    <a
+      routerLink="/cards"
+      routerLinkActive="font-semibold text-gray-900"
+      class="text-gray-600 hover:text-gray-900"
+      >{{ 'Cards' | t }}</a
+    >
+    <a
+      routerLink="/quiz"
+      routerLinkActive="font-semibold text-gray-900"
+      class="text-gray-600 hover:text-gray-900"
+      >{{ 'Quiz' | t }}</a
+    >
+    <a
+      routerLink="/players"
+      routerLinkActive="font-semibold text-gray-900"
+      class="text-gray-600 hover:text-gray-900"
+      >{{ 'Players' | t }}</a
+    >
+    <a
+      routerLink="/stats"
+      routerLinkActive="font-semibold text-gray-900"
+      class="text-gray-600 hover:text-gray-900"
+      >{{ 'Stats' | t }}</a
+    >
+    <span class="ml-auto flex gap-1 text-sm">
+      <button
+        type="button"
+        (click)="i18n.setLang('en')"
+        [class.font-bold]="i18n.lang() === 'en'"
+        class="text-gray-600 hover:text-gray-900"
+      >
+        EN
+      </button>
+      <span class="text-gray-300">|</span>
+      <button
+        type="button"
+        (click)="i18n.setLang('ro')"
+        [class.font-bold]="i18n.lang() === 'ro'"
+        class="text-gray-600 hover:text-gray-900"
+      >
+        RO
+      </button>
+    </span>
   </nav>
 </header>
 

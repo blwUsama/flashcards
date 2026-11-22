@@ -1,12 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '../i18n/i18n';
 import { QuizService } from '../quiz/quiz.service';
 import { CategoriesService } from '../categories/categories.service';
 import { TreeRow, flattenTree } from '../categories/tree';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './home.html',
 })
 export class Home {

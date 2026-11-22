@@ -14,13 +14,14 @@ import { PlayersService } from '../players/players.service';
 import { PlayerSelection } from '../players/player-selection';
 import { GamesService } from './games.service';
 import { ImageCarousel } from '../images/image-carousel';
+import { TranslatePipe } from '../i18n/i18n';
 
 /** Max cards per study session (practice mode has no limit). */
 export const SESSION_SIZE = 10;
 
 @Component({
   selector: 'app-quiz',
-  imports: [RouterLink, FormsModule, ImageCarousel],
+  imports: [RouterLink, FormsModule, ImageCarousel, TranslatePipe],
   templateUrl: './quiz.html',
   host: { '(document:keydown)': 'onKey($event)' },
 })
