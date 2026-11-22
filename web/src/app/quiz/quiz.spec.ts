@@ -385,4 +385,49 @@ describe('Quiz', () => {
     const notes = [...el.querySelectorAll('ul li')].map((li) => li.textContent!.trim());
     expect(notes).toEqual(['Mnemonic: A for apple', 'Line 1\nLine 2']);
   });
+
+  it('arrow keys: → marks right and moves on, ← marks wrong (practice)', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/quiz?mode=practice', Quiz);
+    http.expectOne('/api/players').flush([]);
+    http.expectOne('/api/cards').flush(makeCards(2));
+    await harness.fixture.whenStable();
+    const el = harness.routeNativeElement!;
+    const press = async (key: string) => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await harness.fixture.whenStable();
+    };
+    const showAnswer = async () => {
+      [...el.querySelectorAll('button')]
+        .find((b) => b.textContent!.trim() === 'Show answer')!
+        .click();
+      await harness.fixture.whenStable();
+    };
+
+    await press('ArrowRight'); // ignored before the answer is shown
+    expect(el.textContent).toContain('Card 1 of 2');
+    await showAnswer(); // counts as wrong…
+    await press('ArrowRight'); // …but → says "I got it right"
+    expect(el.textContent).toContain('Card 2 of 2');
+    expect(el.textContent).toContain('1 right so far');
+    await showAnswer();
+    await press('ArrowLeft');
+    expect(el.textContent).toContain('You got 1 of 2 right.');
+  });
+
+  it('swipe right in study mode rates the card Good', async () => {
+    const { fixture, el } = await render(makeCards(1));
+    [...el.querySelectorAll('button')]
+      .find((b) => b.textContent!.trim() === 'Show answer')!
+      .click();
+    await fixture.whenStable();
+    const card = el.querySelector('.touch-pan-y') as HTMLElement;
+    card.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100 }));
+    card.dispatchEvent(new PointerEvent('pointermove', { clientX: 220, clientY: 105 }));
+    card.dispatchEvent(new PointerEvent('pointerup', { clientX: 220, clientY: 105 }));
+    const req = http.expectOne('/api/cards/1/review');
+    expect(req.request.body).toEqual({ rating: 'good' });
+    req.flush(makeCard({ id: 1 }));
+    await fixture.whenStable();
+  });
 });

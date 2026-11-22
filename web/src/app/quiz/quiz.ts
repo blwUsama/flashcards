@@ -22,6 +22,7 @@ export const SESSION_SIZE = 10;
   selector: 'app-quiz',
   imports: [RouterLink, FormsModule, ImageCarousel],
   templateUrl: './quiz.html',
+  host: { '(document:keydown)': 'onKey($event)' },
 })
 export class Quiz {
   private readonly quizService = inject(QuizService);
@@ -298,6 +299,56 @@ export class Quiz {
   }
 
   /** Practice mode: move on without rating. */
+  // --- Swipe / arrow-key controls (after the answer is shown) ---------------------------------
+
+  /** Horizontal/vertical drag offset while swiping, for the card to follow the finger. */
+  protected readonly drag = signal({ x: 0, y: 0 });
+  private dragStart: { x: number; y: number } | null = null;
+
+  /** right = I got it right, left = I got it wrong, up = keep the checker's verdict. Then next card. */
+  protected swipe(direction: 'left' | 'right' | 'up') {
+    if (!this.revealed() || this.saving()) return;
+    if (direction === 'right') this.verdict.set(true);
+    if (direction === 'left') this.verdict.set(false);
+    if (this.practice()) this.next();
+    else this.rate(this.suggestedRating() ?? 'forgot');
+  }
+
+  protected onPointerDown(event: PointerEvent) {
+    if (!this.revealed()) return;
+    this.dragStart = { x: event.clientX, y: event.clientY };
+  }
+
+  protected onPointerMove(event: PointerEvent) {
+    if (!this.dragStart) return;
+    this.drag.set({
+      x: event.clientX - this.dragStart.x,
+      y: Math.min(0, event.clientY - this.dragStart.y),
+    });
+  }
+
+  protected onPointerUp() {
+    if (!this.dragStart) return;
+    const { x, y } = this.drag();
+    this.dragStart = null;
+    this.drag.set({ x: 0, y: 0 });
+    const threshold = 80;
+    if (Math.abs(x) >= threshold && Math.abs(x) > Math.abs(y)) this.swipe(x > 0 ? 'right' : 'left');
+    else if (-y >= threshold) this.swipe('up');
+  }
+
+  protected onKey(event: KeyboardEvent) {
+    const target = event.target as HTMLElement | null;
+    if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+    const direction = ({ ArrowRight: 'right', ArrowLeft: 'left', ArrowUp: 'up' } as const)[
+      event.key as 'ArrowRight' | 'ArrowLeft' | 'ArrowUp'
+    ];
+    if (direction && this.revealed()) {
+      event.preventDefault();
+      this.swipe(direction);
+    }
+  }
+
   protected next() {
     this.advance();
   }

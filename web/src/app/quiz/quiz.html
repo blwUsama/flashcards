@@ -145,7 +145,23 @@
         {{ correctCount() }} right so far
       }
     </p>
-    <div class="rounded-lg border border-gray-200 bg-white p-8 text-center">
+    <div
+      class="touch-pan-y rounded-lg border bg-white p-8 text-center transition-colors select-none"
+      [class]="
+        drag().x > 40
+          ? 'border-green-400 bg-green-50'
+          : drag().x < -40
+            ? 'border-red-400 bg-red-50'
+            : 'border-gray-200'
+      "
+      [style.transform]="
+        'translate(' + drag().x + 'px,' + drag().y + 'px) rotate(' + drag().x / 20 + 'deg)'
+      "
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp()"
+      (pointercancel)="onPointerUp()"
+    >
       <p class="text-sm uppercase tracking-wide text-gray-500">Question</p>
       @if (card.imagePath) {
         <app-image-carousel [images]="currentImages()" />
@@ -201,6 +217,9 @@
           </ul>
         }
 
+        <p class="mt-4 text-xs text-gray-400">
+          Swipe or use arrow keys: → right · ← wrong · ↑ next
+        </p>
         @if (practice()) {
           <button
             type="button"
