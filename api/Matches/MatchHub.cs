@@ -33,7 +33,7 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
         return await Enter(room, playerId);
     }
 
-    /// <summary>Host starts: deals the room's category (and subcategories), shuffled, up to its size.</summary>
+    /// <summary>Host starts: deals the room's category (and subcategories), an equal share each, up to its size.</summary>
     public async Task<MatchState> StartMatch()
     {
         var (room, playerId) = Require();
@@ -44,7 +44,8 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
             query = query.Where(c => c.CategoryId != null && ids.Contains(c.CategoryId.Value));
         }
         var all = await query.ToListAsync();
-        var dealt = all.OrderBy(_ => Random.Shared.Next()).Take(room.Size ?? int.MaxValue)
+        // Equal share per category, then mixed (same rules as the web quiz).
+        var dealt = MatchDeck.Deal(all, c => c.CategoryId, room.Size)
             .Select(c => new MatchCard(c.Id, c.Question, c.Answer, c.ImagePath, c.MoreImagePaths, c.ImageCredit, c.InfoUrl, c.Notes))
             .ToList();
         lock (room) Run(() => room.Start(playerId, dealt));
