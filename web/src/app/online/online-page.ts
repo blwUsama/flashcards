@@ -10,9 +10,6 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Category } from '../categories/category';
-import { CategoriesService } from '../categories/categories.service';
-import { flattenTree } from '../categories/tree';
 import { Player } from '../players/player';
 import { PlayersService } from '../players/players.service';
 import { PlayerSelection } from '../players/player-selection';
@@ -34,18 +31,10 @@ export class OnlinePage implements OnDestroy {
   private readonly selection = inject(PlayerSelection);
 
   protected readonly players = signal<Player[]>([]);
-  protected readonly categories = signal<Category[]>([]);
-  protected readonly categoryOptions = computed(() =>
-    flattenTree(this.categories()).map((row) => ({
-      id: row.category.id,
-      label: '   '.repeat(row.depth) + row.category.name,
-    })),
-  );
   protected readonly sizeOptions = [5, 10, 20, 30, null];
 
   /** Who I am on this device (the player I created or joined as). */
   protected readonly myId = signal<number | null>(this.selection.playerIds()[0] ?? null);
-  protected readonly categoryId = signal<number | null>(null);
   /** Host's tag filter (each tag includes the tags below it). */
   protected readonly tags = signal<string[]>([]);
   protected readonly tagMatch = signal<TagMatch>('all');
@@ -68,24 +57,14 @@ export class OnlinePage implements OnDestroy {
         this.players.set(players);
         if (!players.some((p) => p.id === this.myId())) this.myId.set(players[0]?.id ?? null);
       });
-    inject(CategoriesService)
-      .list()
-      .subscribe((categories) => this.categories.set(categories));
     inject(TagsService)
       .list()
       .subscribe({ next: (tags) => this.tagNames.set(tags.map((t) => t.name)), error: () => {} });
   }
 
-  /** What the room plays, e.g. "All categories · Flags + Europe". */
-  protected filterLabel(s: { categoryId: number | null; tags: string[]; matchAny: boolean }) {
-    const tags = s.tags.join(s.matchAny ? ' or ' : ' + ');
-    return s.categoryId === null && tags ? tags : [this.categoryName(s.categoryId), tags].filter(Boolean).join(' · ');
-  }
-
-  protected categoryName(id: number | null) {
-    return id === null
-      ? 'All categories'
-      : (this.categories().find((c) => c.id === id)?.name ?? '?');
+  /** What the room plays, e.g. "Flags + Europe" or "All cards". */
+  protected filterLabel(s: { tags: string[]; matchAny: boolean }) {
+    return s.tags.join(s.matchAny ? ' or ' : ' + ') || 'All cards';
   }
 
   protected async run(action: () => Promise<unknown>) {
@@ -99,7 +78,7 @@ export class OnlinePage implements OnDestroy {
     if (me === null) return;
     this.selection.set([me]);
     this.run(() =>
-      this.match.create(me, this.categoryId(), this.size(), this.tags(), this.tagMatch()),
+      this.match.create(me, this.size(), this.tags(), this.tagMatch()),
     );
   }
 

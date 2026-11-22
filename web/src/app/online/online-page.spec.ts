@@ -23,7 +23,6 @@ function fakeClient() {
 const lobby = (players: { id: number; name: string; connected: boolean }[]): MatchState => ({
   code: 'KXQWER',
   status: 'lobby',
-  categoryId: null,
   tags: [],
   matchAny: false,
   size: 10,
@@ -57,7 +56,6 @@ describe('OnlinePage lobby', () => {
       { id: 1, name: 'Petru', createdAt: '' },
       { id: 2, name: 'Ana', createdAt: '' },
     ]);
-    http.expectOne('/api/categories').flush([]);
     http
       .expectOne('/api/tags')
       .flush([{ id: 1, name: 'Flags', parentIds: [], cardCount: 3, dueCount: 0 }]);
@@ -71,7 +69,7 @@ describe('OnlinePage lobby', () => {
     const { fixture, el } = await render();
     el.querySelectorAll('form')[0].dispatchEvent(new Event('submit'));
     await fixture.whenStable();
-    expect(client.create).toHaveBeenCalledWith(1, null, 10, [], 'all');
+    expect(client.create).toHaveBeenCalledWith(1, 10, [], 'all');
   });
 
   it('hosts a match limited to tags, needing any of them', async () => {
@@ -87,7 +85,7 @@ describe('OnlinePage lobby', () => {
 
     el.querySelectorAll('form')[0].dispatchEvent(new Event('submit'));
     await fixture.whenStable();
-    expect(client.create).toHaveBeenCalledWith(1, null, 10, ['Flags', 'Europe'], 'any');
+    expect(client.create).toHaveBeenCalledWith(1, 10, ['Flags', 'Europe'], 'any');
   });
 
   it('joins with a 6-letter code (uppercased)', async () => {

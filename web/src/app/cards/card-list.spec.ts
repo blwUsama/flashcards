@@ -59,7 +59,6 @@ describe('CardList', () => {
       question: 'New Q',
       answer: 'New A',
       imagePath: null,
-      categoryId: null,
       tags: [],
       infoUrl: null,
       notes: [],
@@ -97,7 +96,6 @@ describe('CardList', () => {
       question: 'Old Q',
       answer: 'New A',
       imagePath: null,
-      categoryId: null,
       tags: [],
       infoUrl: null,
       notes: [],
@@ -146,7 +144,6 @@ describe('CardList', () => {
       question: '',
       answer: 'A1',
       imagePath: '/api/images/a.png',
-      categoryId: null,
       tags: [],
       infoUrl: null,
       notes: [],
@@ -160,72 +157,6 @@ describe('CardList', () => {
     expect(el.querySelector('li img')?.getAttribute('src')).toBe('/api/images/a.png');
   });
 
-  it('saves the chosen category and shows it on the card', async () => {
-    const fixture = TestBed.createComponent(CardList);
-    http.expectOne('/api/cards').flush([]);
-    http
-      .expectOne('/api/categories')
-      .flush([{ id: 7, name: 'Birds', parentId: null, cardCount: 0, dueCount: 0 }]);
-    await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-
-    const select = el.querySelector('select[name="categoryId"]') as HTMLSelectElement;
-    const option = [...select.options].find((o) => o.textContent!.trim() === 'Birds')!;
-    select.value = option.value;
-    select.dispatchEvent(new Event('change'));
-    const answer = el.querySelector('input[name="answer"]') as HTMLInputElement;
-    const question = el.querySelector('textarea')!;
-    question.value = 'Q';
-    question.dispatchEvent(new Event('input'));
-    answer.value = 'A';
-    answer.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-
-    el.querySelector('form')!.dispatchEvent(new Event('submit'));
-    const req = http.expectOne({ method: 'POST', url: '/api/cards' });
-    expect(req.request.body.categoryId).toBe(7);
-    req.flush(makeCard({ id: 1, question: 'Q', answer: 'A', categoryId: 7 }));
-    await fixture.whenStable();
-
-    expect(el.querySelector('li')!.textContent).toContain('Birds');
-  });
-
-  it('filters by category (with subcategories), uncategorized, or all', async () => {
-    const fixture = TestBed.createComponent(CardList);
-    http
-      .expectOne('/api/cards')
-      .flush([
-        makeCard({ id: 1, question: 'Newton', categoryId: 1 }),
-        makeCard({ id: 2, question: 'Curie', categoryId: 2 }),
-        makeCard({ id: 3, question: 'Robin', categoryId: 3 }),
-        makeCard({ id: 4, question: 'Loose', categoryId: null }),
-      ]);
-    http.expectOne('/api/categories').flush([
-      { id: 1, name: 'People in history', parentId: null, cardCount: 2, dueCount: 0 },
-      { id: 2, name: 'Women in history', parentId: 1, cardCount: 1, dueCount: 0 },
-      { id: 3, name: 'Birds', parentId: null, cardCount: 1, dueCount: 0 },
-    ]);
-    await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-    const select = el.querySelector('#cardFilter') as HTMLSelectElement;
-    const shown = () =>
-      [...el.querySelectorAll('li p.font-medium')].map((p) => p.textContent!.trim()).sort();
-    const choose = async (label: string) => {
-      select.value = [...select.options].find((o) => o.textContent!.trim() === label)!.value;
-      select.dispatchEvent(new Event('change'));
-      await fixture.whenStable();
-    };
-
-    expect(shown()).toEqual(['Curie', 'Loose', 'Newton', 'Robin']);
-    await choose('People in history');
-    expect(shown()).toEqual(['Curie', 'Newton']); // includes the Women in history subcategory
-    expect(el.querySelector('#cardCount')!.textContent).toContain('Showing 2 of 4 cards');
-    await choose('Uncategorized');
-    expect(shown()).toEqual(['Loose']);
-    await choose('All categories');
-    expect(shown().length).toBe(4);
-  });
-
   it('sorts the list and reshuffles the stored order', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const fixture = TestBed.createComponent(CardList);
@@ -235,7 +166,6 @@ describe('CardList', () => {
       makeCard({ id: 1, question: 'Q1', answer: 'Gamma' }),
     ];
     http.expectOne('/api/cards').flush(stored);
-    http.expectOne('/api/categories').flush([]);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const order = () =>

@@ -1,9 +1,9 @@
 import { makeCard } from '../cards/testing';
 import { balance, groupOf, interleave, pickDue } from './session';
 
-const deck = (category: number, count: number, startId: number, dueDate = '2026-11-22T00:00:00Z') =>
+const deck = (n: number, count: number, startId: number, dueDate = '2026-11-22T00:00:00Z') =>
   Array.from({ length: count }, (_, i) =>
-    makeCard({ id: startId + i, tags: [`T${category}`], dueDate }),
+    makeCard({ id: startId + i, tags: [`T${n}`], dueDate }),
   );
 
 describe('session helpers', () => {
@@ -28,7 +28,7 @@ describe('session helpers', () => {
     expect(pickDue(deck(1, 5, 1), null).length).toBe(5);
   });
 
-  it('interleave: same cards, and no category twice in a row when avoidable', () => {
+  it('interleave: same cards, and no deck twice in a row when avoidable', () => {
     const cards = [...deck(1, 6, 1), ...deck(2, 5, 100), ...deck(3, 4, 200)];
     for (let run = 0; run < 30; run++) {
       const mixed = interleave(cards);
@@ -40,8 +40,8 @@ describe('session helpers', () => {
     }
   });
 
-  it('interleave: small categories show up early and throughout, not only at the end', () => {
-    // Your real decks: 40 flags, 33 Windows storage, 30 FSLogix, 12 women, 10 people, 1 uncategorized.
+  it('interleave: small decks show up early and throughout, not only at the end', () => {
+    // Your real decks: 40 flags, 33 Windows storage, 30 FSLogix, 12 women, 10 people, 1 untagged.
     const cards = [
       ...deck(1, 40, 1),
       ...deck(2, 33, 100),
@@ -63,7 +63,7 @@ describe('session helpers', () => {
     expect(average).toBeLessThan(15); // ~12.5 expected for 10 of 125 cards; was ~75 with the old greedy rule
   });
 
-  it('balance: equal share per category, even when decks differ in size', () => {
+  it('balance: equal share per deck (main tag), even when decks differ in size', () => {
     const cards = [
       ...deck(1, 40, 1),
       ...deck(2, 33, 100),
@@ -77,14 +77,14 @@ describe('session helpers', () => {
     expect(count(balance(cards, 12)).sort()).toEqual([2, 2, 2, 3, 3]); // shares differ by at most one
   });
 
-  it('balance: a small category runs out and the others fill the gap', () => {
+  it('balance: a small deck runs out and the others fill the gap', () => {
     const cards = [...deck(1, 20, 1), ...deck(2, 1, 100)];
     const picked = balance(cards, 6);
     expect(picked.length).toBe(6);
     expect(picked.filter((c) => groupOf(c) === 't2').length).toBe(1);
   });
 
-  it("balance: keeps each category's order (most overdue first in study mode)", () => {
+  it("balance: keeps each deck's order (most overdue first in study mode)", () => {
     const cat1 = deck(1, 5, 1);
     const picked = balance([...cat1, ...deck(2, 5, 100)], 4);
     expect(picked.filter((c) => groupOf(c) === 't1').map((c) => c.id)).toEqual([1, 2]);

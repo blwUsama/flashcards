@@ -12,14 +12,14 @@ public class MatchDeckTests
         [.. Deck(1, 40, 1), .. Deck(2, 33, 100), .. Deck(3, 30, 200), .. Deck(4, 12, 300), .. Deck(5, 10, 400)];
 
     [Fact]
-    public void Ten_cards_over_five_categories_is_two_each()
+    public void Ten_cards_over_five_decks_is_two_each()
     {
         var dealt = MatchDeck.Deal(FiveDecks, c => c.Cat, 10);
         Assert.Equal([2, 2, 2, 2, 2], Enumerable.Range(1, 5).Select(cat => dealt.Count(c => c.Cat == cat)));
     }
 
     [Fact]
-    public void Shares_differ_by_at_most_one_and_small_categories_are_filled()
+    public void Shares_differ_by_at_most_one_and_small_decks_are_filled()
     {
         var dealt = MatchDeck.Deal(FiveDecks, c => c.Cat, 12);
         var counts = Enumerable.Range(1, 5).Select(cat => dealt.Count(c => c.Cat == cat)).ToList();
@@ -31,7 +31,7 @@ public class MatchDeckTests
     }
 
     [Fact]
-    public void No_category_twice_in_a_row_when_avoidable()
+    public void No_deck_twice_in_a_row_when_avoidable()
     {
         for (var run = 0; run < 20; run++)
         {
@@ -54,7 +54,7 @@ public class MatchDeckSpreadTests
     private record C(int Id, int? Cat);
 
     [Fact]
-    public void Small_categories_appear_early_not_only_at_the_end()
+    public void Small_decks_appear_early_not_only_at_the_end()
     {
         var cards = new List<C>();
         void Add(int cat, int count, int start) => cards.AddRange(Enumerable.Range(start, count).Select(i => new C(i, cat)));
@@ -65,6 +65,6 @@ public class MatchDeckSpreadTests
             var dealt = MatchDeck.Deal(cards, c => c.Cat, null);
             firsts.Add(dealt.FindIndex(c => c.Cat == 5));
         }
-        Assert.True(firsts.Average() < 15, $"first small-category card at {firsts.Average():F1} on average");
+        Assert.True(firsts.Average() < 15, $"first small-deck card at {firsts.Average():F1} on average");
     }
 }

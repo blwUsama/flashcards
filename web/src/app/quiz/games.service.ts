@@ -12,7 +12,6 @@ export interface PlayerScore {
 
 export interface GameResult {
   id: number;
-  categoryId: number | null;
   tags: string[];
   matchAny: boolean;
   mode: AttemptMode;
@@ -28,7 +27,6 @@ export class GamesService {
 
   start(input: {
     playerIds: number[];
-    categoryId: number | null;
     tags?: string[];
     match?: TagMatch;
     mode: AttemptMode;

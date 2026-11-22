@@ -6,7 +6,7 @@ public record MatchPlayer(int Id, string Name);
 
 /// <summary>What every player in a room sees. Never contains an answer before it is revealed.</summary>
 public record MatchState(
-    string Code, MatchStatus Status, int? CategoryId, List<string> Tags, bool MatchAny, int? Size, int HostId,
+    string Code, MatchStatus Status, List<string> Tags, bool MatchAny, int? Size, int HostId,
     List<MatchPlayerState> Players, int Index, int Total, int? TurnPlayerId,
     PublicCard? Card, Reveal? Reveal, int? WinnerId);
 
@@ -30,13 +30,12 @@ public class MatchException(string message) : Exception(message);
 /// One online match: lobby (players join with the code), then play. Pure state, no I/O — the hub does the
 /// database and network work. Not thread-safe on its own: callers lock the room.
 /// </summary>
-public class MatchRoom(string code, MatchPlayer host, int? categoryId, int? size)
+public class MatchRoom(string code, MatchPlayer host, int? size)
 {
     public const int MaxPlayers = 2;
 
     public string Code { get; } = code;
     public int HostId { get; } = host.Id;
-    public int? CategoryId { get; } = categoryId;
     /// <summary>Only cards under these tags (each including the tags below it); empty = no tag filter.</summary>
     public List<string> Tags { get; init; } = [];
     /// <summary>True: cards need one of the tags; false: all of them.</summary>
@@ -78,7 +77,7 @@ public class MatchRoom(string code, MatchPlayer host, int? categoryId, int? size
         if (Status != MatchStatus.Lobby) throw new MatchException("The match has already started.");
         if (Players.Count < MaxPlayers || Players.Any(p => !connections.ContainsValue(p.Id)))
             throw new MatchException("Wait for the second player to join.");
-        if (dealt.Count < 2) throw new MatchException("Not enough cards in this category (need at least 2).");
+        if (dealt.Count < 2) throw new MatchException("Not enough cards with these tags (need at least 2).");
         cards = dealt.Count % 2 == 0 ? dealt : dealt[..^1]; // same number of turns each
         index = 0;
         reveal = null;
@@ -142,7 +141,7 @@ public class MatchRoom(string code, MatchPlayer host, int? categoryId, int? size
     }
 
     public MatchState State() => new(
-        Code, Status, CategoryId, Tags, MatchAny, Size, HostId,
+        Code, Status, Tags, MatchAny, Size, HostId,
         Players.Select(p => new MatchPlayerState(p.Id, p.Name, scores.GetValueOrDefault(p.Id), connections.ContainsValue(p.Id))).ToList(),
         Index: index, Total: cards.Count, TurnPlayerId: TurnPlayerId,
         Card: Status == MatchStatus.Playing && index < cards.Count

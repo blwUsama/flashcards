@@ -63,9 +63,6 @@ namespace Flashcards.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int?>("CategoryId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -107,8 +104,6 @@ namespace Flashcards.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CategoryId");
-
                     b.ToTable("Cards");
                 });
 
@@ -130,34 +125,10 @@ namespace Flashcards.Api.Migrations
                     b.ToTable("CardTags");
                 });
 
-            modelBuilder.Entity("Flashcards.Api.Data.Category", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("ParentId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ParentId", "Name")
-                        .IsUnique();
-
-                    b.ToTable("Categories");
-                });
-
             modelBuilder.Entity("Flashcards.Api.Data.Game", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("CategoryId")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("CreatedAt")
@@ -178,8 +149,6 @@ namespace Flashcards.Api.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("CategoryId");
 
                     b.ToTable("Games");
                 });
@@ -277,14 +246,6 @@ namespace Flashcards.Api.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Flashcards.Api.Data.Card", b =>
-                {
-                    b.HasOne("Flashcards.Api.Data.Category", null)
-                        .WithMany()
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Restrict);
-                });
-
             modelBuilder.Entity("Flashcards.Api.Data.CardTag", b =>
                 {
                     b.HasOne("Flashcards.Api.Data.Card", null)
@@ -300,24 +261,6 @@ namespace Flashcards.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Tag");
-                });
-
-            modelBuilder.Entity("Flashcards.Api.Data.Category", b =>
-                {
-                    b.HasOne("Flashcards.Api.Data.Category", "Parent")
-                        .WithMany()
-                        .HasForeignKey("ParentId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Parent");
-                });
-
-            modelBuilder.Entity("Flashcards.Api.Data.Game", b =>
-                {
-                    b.HasOne("Flashcards.Api.Data.Category", null)
-                        .WithMany()
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Flashcards.Api.Data.GamePlayer", b =>

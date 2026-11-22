@@ -35,7 +35,6 @@ app.MapGet("/api/health", () => "ok");
 app.MapCardEndpoints();
 app.MapQuizEndpoints();
 app.MapImageEndpoints();
-app.MapCategoryEndpoints();
 app.MapTagEndpoints();
 app.MapPlayerEndpoints();
 app.MapAttemptEndpoints();

@@ -50,14 +50,18 @@ Content-Type: image/png
 
 ###
 
-GET {{host}}/api/categories
+GET {{host}}/api/tags
 
 ###
 
-POST {{host}}/api/categories
+POST {{host}}/api/tags
 Content-Type: application/json
 
-{ "name": "Birds" }
+{ "name": "Dacia", "parentIds": [1, 2] }
+
+###
+
+GET {{host}}/api/cards?tag=Cars&tag=Made in Romania&match=any
 
 ###
 

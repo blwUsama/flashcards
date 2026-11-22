@@ -11,9 +11,6 @@ import {
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { Category } from '../categories/category';
-import { flattenTree } from '../categories/tree';
-import { CategoriesService } from '../categories/categories.service';
 import { Tag, TagMatch } from '../tags/tag';
 import { TagsService } from '../tags/tags.service';
 import { TagInput } from '../tags/tag-input';
@@ -43,7 +40,6 @@ const SESSION_SIZE_KEY = 'flashcards.sessionSize';
 })
 export class Quiz {
   private readonly quizService = inject(QuizService);
-  private readonly categoriesService = inject(CategoriesService);
   private readonly cardsService = inject(CardsService);
   private readonly playersService = inject(PlayersService);
   private readonly selection = inject(PlayerSelection);
@@ -87,24 +83,10 @@ export class Quiz {
   private gameId: number | null = null;
 
   /**
-   * Practice mode (?mode=practice): every card in the category and its subcategories, ignoring
+   * Practice mode (?mode=practice): every card under the selected tags (or every card), ignoring
    * the schedule. Answers aren't rated, so practising doesn't change when cards are due.
    */
   protected readonly practice = signal(false);
-
-  /** Category being studied (from ?category=), null = all categories. */
-  protected readonly categoryId = signal<number | null>(null);
-  /** All categories, for the picker (tree order, indented). */
-  protected readonly categories = signal<Category[]>([]);
-  protected readonly categoryOptions = computed(() =>
-    flattenTree(this.categories()).map((row) => ({
-      id: row.category.id,
-      label: '\u00a0\u00a0\u00a0'.repeat(row.depth) + row.category.name,
-    })),
-  );
-  protected readonly categoryName = computed(
-    () => this.categories().find((c) => c.id === this.categoryId())?.name ?? null,
-  );
 
   /** Tags being studied (from ?tag=a&tag=b); each includes the tags below it. Empty = no tag filter. */
   protected readonly selectedTags = signal<string[]>([]);
@@ -112,11 +94,10 @@ export class Quiz {
   protected readonly tagMatch = signal<TagMatch>('all');
   protected readonly allTags = signal<Tag[]>([]);
   protected readonly tagNames = computed(() => this.allTags().map((t) => t.name));
-  /** Heading after "Quiz ·": the category and/or the tags ("Flags + Europe", "Flags or Europe"). */
-  protected readonly filterLabel = computed(() => {
-    const tags = this.selectedTags().join(this.tagMatch() === 'any' ? ' or ' : ' + ');
-    return [this.categoryName(), tags].filter(Boolean).join(' · ') || null;
-  });
+  /** Heading after "Quiz ·": the selected tags ("Flags + Europe", "Flags or Europe"). */
+  protected readonly filterLabel = computed(
+    () => this.selectedTags().join(this.tagMatch() === 'any' ? ' or ' : ' + ') || null,
+  );
   private readonly router = inject(Router);
 
   protected readonly ratings: { value: Rating; label: string; classes: string }[] = [
@@ -179,10 +160,6 @@ export class Quiz {
   constructor() {
     // Focus the answer box whenever a new card shows it.
     effect(() => this.guessInput()?.nativeElement.focus());
-    this.categoriesService.list().subscribe({
-      next: (categories) => this.categories.set(categories),
-      error: () => {},
-    });
     inject(TagsService)
       .list()
       .subscribe({ next: (tags) => this.allTags.set(tags), error: () => {} });
@@ -190,14 +167,12 @@ export class Quiz {
     const destroyed = takeUntilDestroyed<ParamMap>();
 
     // Players first (the game needs them), then react to the query string — it re-runs when only
-    // the query changes (e.g. switching category on /quiz).
+    // the query changes (e.g. switching tags on /quiz).
     this.playersService.list().subscribe({
       next: (players) => this.players.set(players),
       error: () => this.players.set([]),
       complete: () =>
         route.queryParamMap.pipe(destroyed).subscribe((params) => {
-          const id = Number(params.get('category'));
-          this.categoryId.set(Number.isInteger(id) && id > 0 ? id : null);
           this.selectedTags.set(params.getAll('tag'));
           this.tagMatch.set(params.get('match') === 'any' ? 'any' : 'all');
           this.practice.set(params.get('mode') === 'practice');
@@ -215,13 +190,13 @@ export class Quiz {
     this.loading.set(true);
     this.loadFailed.set(false);
     const cards$ = this.practice()
-      ? this.cardsService.list(this.categoryId(), this.selectedTags(), this.tagMatch())
-      : this.quizService.due(this.categoryId(), this.selectedTags(), this.tagMatch());
+      ? this.cardsService.list(this.selectedTags(), this.tagMatch())
+      : this.quizService.due(this.selectedTags(), this.tagMatch());
     cards$.subscribe({
       next: (cards) => {
         const size = this.sessionSize();
-        // Equal share per category. Study: most overdue first within each category; practice: random.
-        // Then the categories are mixed through the session.
+        // Equal share per main tag. Study: most overdue first within each; practice: random.
+        // Then the decks are mixed through the session.
         const ordered = this.practice() ? shuffle(cards) : pickDue(cards, null);
         const picked = interleave(balance(ordered, size));
         this.beginSession(picked);
@@ -232,11 +207,6 @@ export class Quiz {
         this.loading.set(false);
       },
     });
-  }
-
-  /** Switch category from the quiz page (keeps the tags and study/practice mode). */
-  protected chooseCategory(id: number | null) {
-    this.navigate({ category: id });
   }
 
   /** Change the tag filter from the quiz page; starts a new session with those cards. */
@@ -336,7 +306,6 @@ export class Quiz {
       this.gamesService
         .start({
           playerIds,
-          categoryId: this.categoryId(),
           tags: this.selectedTags(),
           match: this.tagMatch(),
           mode: this.practice() ? 'practice' : 'study',

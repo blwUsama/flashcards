@@ -30,21 +30,6 @@
           }
         </select>
       </label>
-      <label class="block text-sm">
-        <span class="text-gray-700">Category</span>
-        <select
-          id="hostCategory"
-          name="hostCategory"
-          [ngModel]="categoryId()"
-          (ngModelChange)="categoryId.set($event)"
-          class="mt-1 block w-full rounded-md border border-gray-300 bg-white px-2 py-1.5"
-        >
-          <option [ngValue]="null">All categories</option>
-          @for (option of categoryOptions(); track option.id) {
-            <option [ngValue]="option.id">{{ option.label }}</option>
-          }
-        </select>
-      </label>
       <div class="block text-sm">
         <span class="text-gray-700">Tags</span>
         <span class="text-gray-500"> — optional, each includes the tags below it</span>

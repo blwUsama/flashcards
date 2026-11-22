@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Flashcards.Api.Endpoints;
 
 /// <summary>Match: "all" (default) or "any", as in the card filters.</summary>
-public record GameInput(int[]? PlayerIds, int? CategoryId, AttemptMode? Mode, List<string>? Tags = null, string? Match = null);
+public record GameInput(int[]? PlayerIds, AttemptMode? Mode, List<string>? Tags = null, string? Match = null);
 
 public record PlayerScore(int PlayerId, string Name, int Answered, int Correct);
 
 /// <summary>A game with live scores. WinnerId is set once finished with 2 players and no tie.</summary>
-public record GameResult(int Id, int? CategoryId, List<string> Tags, bool MatchAny, AttemptMode Mode, DateTime CreatedAt,
+public record GameResult(int Id, List<string> Tags, bool MatchAny, AttemptMode Mode, DateTime CreatedAt,
     DateTime? FinishedAt, List<PlayerScore> Scores, int? WinnerId);
 
 public static class GameEndpoints
@@ -18,7 +18,7 @@ public static class GameEndpoints
     {
         var games = app.MapGroup("/api/games");
 
-        // Start a game: { playerIds: [1] or [1, 2], categoryId?, tags?, match?, mode: study | practice }.
+        // Start a game: { playerIds: [1] or [1, 2], tags?, match?, mode: study | practice }.
         games.MapPost("/", async (GameInput input, AppDbContext db) =>
         {
             var ids = input.PlayerIds ?? [];
@@ -28,13 +28,10 @@ public static class GameEndpoints
             else if (await db.Players.CountAsync(p => ids.Contains(p.Id)) != ids.Length)
                 errors["playerIds"] = ["Player does not exist."];
             if (input.Mode is null) errors["mode"] = ["Mode is required: study or practice."];
-            if (input.CategoryId is { } categoryId && !await db.Categories.AnyAsync(c => c.Id == categoryId))
-                errors["categoryId"] = ["Category does not exist."];
             if (errors.Count > 0) return Results.ValidationProblem(errors);
 
             var game = new Game
             {
-                CategoryId = input.CategoryId,
                 Tags = TagFilter.CleanNames(input.Tags),
                 MatchAny = TagFilter.IsAny(input.Match),
                 Mode = input.Mode!.Value,
@@ -75,6 +72,6 @@ public static class GameEndpoints
         int? winner = game.FinishedAt is not null && scores.Count == 2 && scores[0].Correct != scores[1].Correct
             ? scores.MaxBy(s => s.Correct)!.PlayerId
             : null;
-        return new GameResult(game.Id, game.CategoryId, game.Tags, game.MatchAny, game.Mode, game.CreatedAt, game.FinishedAt, scores, winner);
+        return new GameResult(game.Id, game.Tags, game.MatchAny, game.Mode, game.CreatedAt, game.FinishedAt, scores, winner);
     }
 }

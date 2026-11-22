@@ -19,7 +19,6 @@ export interface MatchPlayerState {
 export interface MatchState {
   code: string;
   status: MatchStatus;
-  categoryId: number | null;
   tags: string[];
   matchAny: boolean;
   size: number | null;
@@ -108,16 +107,10 @@ export class MatchClient {
     }
   }
 
-  /** Hosts a match; cards can be limited to a category and/or tags (each including the tags below it). */
-  create(
-    playerId: number,
-    categoryId: number | null,
-    size: number | null,
-    tags: string[] = [],
-    match: TagMatch = 'all',
-  ) {
+  /** Hosts a match; cards can be limited to tags (each including the tags below it). */
+  create(playerId: number, size: number | null, tags: string[] = [], match: TagMatch = 'all') {
     this.closed.set(null);
-    return this.call('CreateMatch', playerId, categoryId, size, tags, match === 'any');
+    return this.call('CreateMatch', playerId, size, tags, match === 'any');
   }
 
   join(code: string, playerId: number) {

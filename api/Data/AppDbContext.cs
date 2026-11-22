@@ -6,7 +6,6 @@ namespace Flashcards.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Card> Cards => Set<Card>();
-    public DbSet<Category> Categories => Set<Category>();
     public DbSet<Player> Players => Set<Player>();
     public DbSet<Attempt> Attempts => Set<Attempt>();
     public DbSet<Game> Games => Set<Game>();
@@ -35,16 +34,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<CardTag>().HasOne(ct => ct.Tag).WithMany().HasForeignKey(ct => ct.TagId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Deleting a category is refused while it still has cards or subcategories (checked in the API),
-        // so the database should never cascade-delete anything.
-        modelBuilder.Entity<Card>()
-            .HasOne<Category>().WithMany().HasForeignKey(c => c.CategoryId)
-            .OnDelete(DeleteBehavior.Restrict);
-        modelBuilder.Entity<Category>()
-            .HasOne(c => c.Parent).WithMany().HasForeignKey(c => c.ParentId)
-            .OnDelete(DeleteBehavior.Restrict);
-        // Names are unique among siblings.
-        modelBuilder.Entity<Category>().HasIndex(c => new { c.ParentId, c.Name }).IsUnique();
         modelBuilder.Entity<Player>().HasIndex(p => p.Name).IsUnique();
         // Attempts belong to a player and a card; deleting either deletes its attempts.
         modelBuilder.Entity<Attempt>().HasOne<Player>().WithMany().HasForeignKey(a => a.PlayerId)
@@ -54,8 +43,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<Attempt>().Property(a => a.Mode).HasConversion<string>();
 
         modelBuilder.Entity<Game>().Property(g => g.Mode).HasConversion<string>();
-        modelBuilder.Entity<Game>().HasOne<Category>().WithMany().HasForeignKey(g => g.CategoryId)
-            .OnDelete(DeleteBehavior.SetNull);
         modelBuilder.Entity<GamePlayer>().HasKey(gp => new { gp.GameId, gp.PlayerId });
         modelBuilder.Entity<Game>().HasMany(g => g.Players).WithOne().HasForeignKey(gp => gp.GameId)
             .OnDelete(DeleteBehavior.Cascade);

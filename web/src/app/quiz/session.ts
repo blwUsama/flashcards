@@ -73,7 +73,7 @@ export function interleave(cards: Card[]): Card[] {
 /**
  * Where the same group would come twice in a row, pulls the nearest later card of another group
  * (also different from the card it lands before) into that spot. Anything left adjacent behind it is
- * handled as the pass moves on; only an unavoidable run (one category left) stays.
+ * handled as the pass moves on; only an unavoidable run (one group left) stays.
  */
 function separateNeighbours(cards: Card[]): Card[] {
   const result = [...cards];

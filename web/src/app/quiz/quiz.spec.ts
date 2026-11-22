@@ -27,8 +27,7 @@ describe('Quiz', () => {
   });
 
   afterEach(() => {
-    // Every quiz loads the category and tag lists for its pickers; tests that don't care just answer them.
-    http.match('/api/categories').forEach((r) => r.flush([]));
+    // Every quiz loads the tag list for its picker; tests that don't care just answer it.
     http.match('/api/tags').forEach((r) => r.flush([]));
     http.verify();
     localStorage.clear();
@@ -116,31 +115,13 @@ describe('Quiz', () => {
     expect(el.textContent).toContain('A1');
   });
 
-  it('studies only the category from ?category=', async () => {
+  it('practice mode: every card under the tag (no limit), Next instead of rating', async () => {
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/quiz?category=3', Quiz);
+    await harness.navigateByUrl('/quiz?tag=People&mode=practice', Quiz);
     http.expectOne('/api/players').flush([]);
     http
-      .expectOne((req) => req.url === '/api/quiz/due' && req.params.get('categoryId') === '3')
-      .flush(makeCards(2));
-    http
-      .expectOne('/api/categories')
-      .flush([{ id: 3, name: 'Birds', parentId: null, cardCount: 2, dueCount: 2 }]);
-    await harness.fixture.whenStable();
-    expect(harness.routeNativeElement!.textContent).toContain('Birds');
-    expect(harness.routeNativeElement!.textContent).toContain('Card 1 of 2');
-  });
-
-  it('practice mode: every card in the category (no limit), Next instead of rating', async () => {
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/quiz?category=3&mode=practice', Quiz);
-    http.expectOne('/api/players').flush([]);
-    http
-      .expectOne((req) => req.url === '/api/cards' && req.params.get('categoryId') === '3')
+      .expectOne((req) => req.url === '/api/cards' && req.params.get('tag') === 'People')
       .flush(makeCards(SESSION_SIZE + 2));
-    http
-      .expectOne('/api/categories')
-      .flush([{ id: 3, name: 'People', parentId: null, cardCount: 12, dueCount: 0 }]);
     await harness.fixture.whenStable();
     const el = harness.routeNativeElement!;
     const click = async (label: string) => {
@@ -248,7 +229,7 @@ describe('Quiz', () => {
     ).toContain('Petru');
 
     const game = http.expectOne({ method: 'POST', url: '/api/games' });
-    expect(game.request.body).toEqual({ playerIds: [7], categoryId: null, tags: [], match: 'all', mode: 'study' });
+    expect(game.request.body).toEqual({ playerIds: [7], tags: [], match: 'all', mode: 'study' });
     game.flush({ id: 3 });
 
     await typeAnswer(el, fixture, 'A1');
@@ -279,7 +260,7 @@ describe('Quiz', () => {
     const cards = makeCards(3);
     http.expectOne('/api/cards').flush(cards); // 3 cards → trimmed to 2 (one each)
     const game = http.expectOne({ method: 'POST', url: '/api/games' });
-    expect(game.request.body).toEqual({ playerIds: [7, 8], categoryId: null, tags: [], match: 'all', mode: 'practice' });
+    expect(game.request.body).toEqual({ playerIds: [7, 8], tags: [], match: 'all', mode: 'practice' });
     game.flush({ id: 5 });
     await harness.fixture.whenStable();
     const el = harness.routeNativeElement!;
@@ -342,35 +323,6 @@ describe('Quiz', () => {
 
     expect((el.querySelector('input[name="guess"]') as HTMLInputElement).value).toBe('half typed');
     expect(el.querySelector('.text-2xl')!.textContent).toBe(question);
-  });
-
-  it('category picker switches category and keeps the mode', async () => {
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/quiz?mode=practice', Quiz);
-    http.expectOne('/api/players').flush([]);
-    http.expectOne('/api/categories').flush([
-      { id: 1, name: 'People in history', parentId: null, cardCount: 22, dueCount: 0 },
-      { id: 2, name: 'Women in history', parentId: 1, cardCount: 12, dueCount: 0 },
-    ]);
-    http.expectOne('/api/cards').flush(makeCards(1));
-    await harness.fixture.whenStable();
-    const el = harness.routeNativeElement!;
-    const select = el.querySelector('select#category') as HTMLSelectElement;
-    expect([...select.options].map((o) => o.textContent!.trim())).toEqual([
-      'All categories',
-      'People in history',
-      'Women in history',
-    ]);
-
-    select.value = [...select.options].find((o) => o.textContent!.includes('Women'))!.value;
-    select.dispatchEvent(new Event('change'));
-    await harness.fixture.whenStable();
-    http
-      .expectOne((r) => r.url === '/api/cards' && r.params.get('categoryId') === '2')
-      .flush(makeCards(1));
-    await harness.fixture.whenStable();
-    expect(TestBed.inject(Router).url).toBe('/quiz?mode=practice&category=2');
-    expect(el.querySelector('h2')!.textContent).toContain('Women in history');
   });
 
   it('studies the tags from ?tag= (all or any) and shows them in the heading', async () => {
@@ -474,7 +426,7 @@ describe('Quiz', () => {
       { id: 8, name: 'Ana', createdAt: '' },
     ]);
     const game = http.expectOne('/api/games');
-    expect(game.request.body).toEqual({ playerIds: [7, 8], categoryId: null, tags: [], match: 'all', mode: 'study' });
+    expect(game.request.body).toEqual({ playerIds: [7, 8], tags: [], match: 'all', mode: 'study' });
     game.flush({ id: 9 });
     await fixture.whenStable();
 

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Endpoints;
 
-public record CardInput(string? Question, string? Answer, string? ImagePath = null, int? CategoryId = null,
+public record CardInput(string? Question, string? Answer, string? ImagePath = null,
     string? ImageCredit = null, string? InfoUrl = null, List<string>? Notes = null, List<string>? MoreImagePaths = null,
     List<string>? Tags = null);
 
@@ -22,30 +22,22 @@ public static class CardEndpoints
     {
         var cards = app.MapGroup("/api/cards");
 
-        // Stored (shuffled) order. Optional ?categoryId= filter (includes subcategories),
-        // optional ?tag=a&tag=b[&match=any] filter (see TagFilter).
-        cards.MapGet("/", async (int? categoryId, string[]? tag, string? match, AppDbContext db) =>
+        // Stored (shuffled) order. Optional ?tag=a&tag=b[&match=any] filter (see TagFilter).
+        cards.MapGet("/", async (string[]? tag, string? match, AppDbContext db) =>
         {
-            var query = db.CardsWithTags();
-            if (categoryId is { } id)
-            {
-                var ids = await CategoryTree.SubtreeIdsAsync(db, id);
-                query = query.Where(c => c.CategoryId != null && ids.Contains(c.CategoryId.Value));
-            }
-            query = await TagFilter.ApplyAsync(query, db, tag, TagFilter.IsAny(match));
+            var query = await TagFilter.ApplyAsync(db.CardsWithTags(), db, tag, TagFilter.IsAny(match));
             return await query.OrderBy(c => c.Position).ThenBy(c => c.Id).ToListAsync();
         });
 
         cards.MapPost("/", async (CardInput input, AppDbContext db) =>
         {
-            if (await Validate(input, db) is { } errors) return Results.ValidationProblem(errors);
+            if (Validate(input) is { } errors) return Results.ValidationProblem(errors);
 
             var card = new Card
             {
                 Question = input.Question?.Trim() ?? "",
                 Answer = input.Answer!.Trim(),
                 ImagePath = NullIfBlank(input.ImagePath),
-                CategoryId = input.CategoryId,
                 ImageCredit = NullIfBlank(input.ImageCredit),
                 InfoUrl = NullIfBlank(input.InfoUrl),
                 Notes = CleanNotes(input.Notes),
@@ -59,7 +51,7 @@ public static class CardEndpoints
 
         cards.MapPut("/{id:int}", async (int id, CardInput input, AppDbContext db) =>
         {
-            if (await Validate(input, db) is { } errors) return Results.ValidationProblem(errors);
+            if (Validate(input) is { } errors) return Results.ValidationProblem(errors);
 
             var card = await db.CardsWithTags().FirstOrDefaultAsync(c => c.Id == id);
             if (card is null) return Results.NotFound();
@@ -67,7 +59,6 @@ public static class CardEndpoints
             card.Question = input.Question?.Trim() ?? "";
             card.Answer = input.Answer!.Trim();
             card.ImagePath = NullIfBlank(input.ImagePath);
-            card.CategoryId = input.CategoryId;
             if (input.ImageCredit is not null) card.ImageCredit = NullIfBlank(input.ImageCredit);
             card.InfoUrl = NullIfBlank(input.InfoUrl);
             if (input.Notes is not null) card.Notes = CleanNotes(input.Notes); // null = keep existing notes
@@ -128,7 +119,7 @@ public static class CardEndpoints
     }
 
     // Returns null when the input is valid.
-    private static async Task<Dictionary<string, string[]>?> Validate(CardInput input, AppDbContext db)
+    private static Dictionary<string, string[]>? Validate(CardInput input)
     {
         var errors = new Dictionary<string, string[]>();
         var imagePath = NullIfBlank(input.ImagePath);
@@ -142,8 +133,6 @@ public static class CardEndpoints
         if (NullIfBlank(input.InfoUrl) is { } url &&
             !(Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == "http" || uri.Scheme == "https")))
             errors["infoUrl"] = ["Link must start with http:// or https://"];
-        if (input.CategoryId is { } categoryId && !await db.Categories.AnyAsync(c => c.Id == categoryId))
-            errors["categoryId"] = ["Category does not exist."];
         if (input.Tags is { } tags)
         {
             if (tags.Select(t => TagNames.Problem(TagNames.Clean(t))).FirstOrDefault(p => p is not null) is { } problem) errors["tags"] = [problem];

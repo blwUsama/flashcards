@@ -14,7 +14,7 @@ public class MatchRoomTests
         var rooms = new MatchRooms();
         for (var i = 0; i < 200; i++)
         {
-            var code = rooms.Create(Petru, null, null).Code;
+            var code = rooms.Create(Petru, null).Code;
             Assert.Matches("^[A-HJ-NP-Z]{6}$", code);
         }
     }
@@ -23,7 +23,7 @@ public class MatchRoomTests
     public void Codes_are_found_case_insensitively()
     {
         var rooms = new MatchRooms();
-        var room = rooms.Create(Petru, null, null);
+        var room = rooms.Create(Petru, null);
         Assert.Same(room, rooms.Get(" " + room.Code.ToLowerInvariant() + " "));
         Assert.Throws<MatchException>(() => rooms.Get("NOPE00"));
     }
@@ -31,17 +31,17 @@ public class MatchRoomTests
     [Fact]
     public void The_tag_filter_is_kept_and_shown_to_both_players()
     {
-        var room = new MatchRooms().Create(Petru, null, 10, ["Flags", "Europe"], matchAny: true);
+        var room = new MatchRooms().Create(Petru, 10, ["Flags", "Europe"], matchAny: true);
         var state = room.State();
         Assert.Equal(["Flags", "Europe"], state.Tags);
         Assert.True(state.MatchAny);
-        Assert.Empty(new MatchRooms().Create(Petru, null, null).State().Tags);
+        Assert.Empty(new MatchRooms().Create(Petru, null).State().Tags);
     }
 
     [Fact]
     public void Second_player_joins_third_is_turned_away()
     {
-        var room = new MatchRoom("ABCDEF", Petru, null, null);
+        var room = new MatchRoom("ABCDEF", Petru, null);
         room.Join(Ana);
         var e = Assert.Throws<MatchException>(() => room.Join(Third));
         Assert.Equal("This match is full.", e.Message);
@@ -51,7 +51,7 @@ public class MatchRoomTests
     [Fact]
     public void Rejoining_is_allowed_and_does_not_duplicate()
     {
-        var room = new MatchRoom("ABCDEF", Petru, null, null);
+        var room = new MatchRoom("ABCDEF", Petru, null);
         room.Join(Ana);
         room.Join(Ana);
         Assert.Equal(2, room.Players.Count);
@@ -60,7 +60,7 @@ public class MatchRoomTests
     [Fact]
     public void Connected_flag_follows_connections()
     {
-        var room = new MatchRoom("ABCDEF", Petru, null, null);
+        var room = new MatchRoom("ABCDEF", Petru, null);
         room.Join(Ana);
         room.Connect("c1", 1);
         room.Connect("c2", 2);
@@ -71,7 +71,7 @@ public class MatchRoomTests
     [Fact]
     public void Guest_leaving_frees_the_slot_host_leaving_closes_the_room()
     {
-        var room = new MatchRoom("ABCDEF", Petru, null, null);
+        var room = new MatchRoom("ABCDEF", Petru, null);
         room.Join(Ana);
         Assert.False(room.Leave(2));
         Assert.Single(room.Players);
@@ -89,7 +89,7 @@ public class MatchPlayTests
 
     private static MatchRoom ReadyRoom()
     {
-        var room = new MatchRoom("ABCDEF", Petru, null, null);
+        var room = new MatchRoom("ABCDEF", Petru, null);
         room.Join(Ana);
         room.Connect("c1", 1);
         room.Connect("c2", 2);
@@ -99,7 +99,7 @@ public class MatchPlayTests
     [Fact]
     public void Only_the_host_starts_and_only_with_both_players_connected()
     {
-        var room = new MatchRoom("ABCDEF", Petru, null, null);
+        var room = new MatchRoom("ABCDEF", Petru, null);
         room.Connect("c1", 1);
         Assert.Equal("Wait for the second player to join.", Assert.Throws<MatchException>(() => room.Start(1, [Card(1, "A"), Card(2, "B")])).Message);
         room.Join(Ana);

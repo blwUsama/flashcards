@@ -18,8 +18,6 @@ public class Card
     public string? InfoUrl { get; set; }
     /// <summary>Extra notes shown with the answer, in order. Any length (e.g. explanations, mnemonics).</summary>
     public List<string> Notes { get; set; } = [];
-    /// <summary>Category the card belongs to; null = uncategorized.</summary>
-    public int? CategoryId { get; set; }
     /// <summary>Tag links, in order (load with Include(c => c.CardTags).ThenInclude(t => t.Tag)).</summary>
     [JsonIgnore]
     public List<CardTag> CardTags { get; set; } = [];

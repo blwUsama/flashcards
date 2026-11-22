@@ -16,14 +16,13 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
     public string Ping() => "pong";
 
     /// <summary>
-    /// Creates a room hosted by this player; returns its state (with the code to share). Cards can be limited to a
-    /// category and/or tags (each including the tags below it; all of them, or any when matchAny).
+    /// Creates a room hosted by this player; returns its state (with the code to share). Cards can be limited to
+    /// tags (each including the tags below it; all of them, or any when matchAny).
     /// </summary>
-    public async Task<MatchState> CreateMatch(int playerId, int? categoryId, int? size, string[]? tags, bool matchAny)
+    public async Task<MatchState> CreateMatch(int playerId, int? size, string[]? tags, bool matchAny)
     {
         var player = await FindPlayer(playerId);
-        if (categoryId is { } cid && await db.Categories.FindAsync(cid) is null) throw new HubException("Category does not exist.");
-        var room = rooms.Create(player, categoryId, size is > 0 ? size : null, TagFilter.CleanNames(tags), matchAny);
+        var room = rooms.Create(player, size is > 0 ? size : null, TagFilter.CleanNames(tags), matchAny);
         return await Enter(room, playerId);
     }
 
@@ -36,16 +35,11 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
         return await Enter(room, playerId);
     }
 
-    /// <summary>Host starts: deals the room's category / tags (and everything below), an equal share each, up to its size.</summary>
+    /// <summary>Host starts: deals the room's tags (and everything below), an equal share per main tag, up to its size.</summary>
     public async Task<MatchState> StartMatch()
     {
         var (room, playerId) = Require();
         var query = await TagFilter.ApplyAsync(db.CardsWithTags().AsNoTracking(), db, room.Tags, room.MatchAny);
-        if (room.CategoryId is { } cid)
-        {
-            var ids = await CategoryTree.SubtreeIdsAsync(db, cid);
-            query = query.Where(c => c.CategoryId != null && ids.Contains(c.CategoryId.Value));
-        }
         var all = await query.ToListAsync();
         // Equal share per main tag, then mixed (same rules as the web quiz).
         var dealt = MatchDeck.Deal(all, c => c.Tags.FirstOrDefault()?.ToLowerInvariant(), room.Size)
@@ -55,7 +49,6 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
 
         var game = new Game
         {
-            CategoryId = room.CategoryId,
             Tags = room.Tags,
             MatchAny = room.MatchAny,
             Mode = AttemptMode.Practice, // online matches never change the review schedule
