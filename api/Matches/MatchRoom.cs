@@ -8,7 +8,10 @@ public record MatchPlayer(int Id, string Name);
 public record MatchState(
     string Code, MatchStatus Status, List<string> Tags, bool MatchAny, int? Size, int HostId,
     List<MatchPlayerState> Players, int Index, int Total, int? TurnPlayerId,
-    PublicCard? Card, Reveal? Reveal, int? WinnerId);
+    PublicCard? Card, Reveal? Reveal, int? WinnerId, List<ChatMessage> Chat);
+
+/// <summary>A chat line in a room. Id goes up by one per message in that room.</summary>
+public record ChatMessage(int Id, int PlayerId, string Name, string Text, DateTime SentAt);
 
 public record MatchPlayerState(int Id, string Name, int Score, bool Connected);
 
@@ -33,6 +36,10 @@ public class MatchException(string message) : Exception(message);
 public class MatchRoom(string code, MatchPlayer host, int? size)
 {
     public const int MaxPlayers = 2;
+    /// <summary>Longest chat message, in characters.</summary>
+    public const int MaxChatLength = 500;
+    /// <summary>How many recent chat messages a room keeps (and sends with its state).</summary>
+    public const int ChatHistory = 50;
 
     public string Code { get; } = code;
     public int HostId { get; } = host.Id;
@@ -49,6 +56,24 @@ public class MatchRoom(string code, MatchPlayer host, int? size)
     private readonly Dictionary<int, int> scores = new();
 
     public bool IsEmpty => connections.Count == 0;
+
+    // ---- chat: lives with the room (lobby, play and results), gone when the room closes ----
+    private readonly List<ChatMessage> chat = [];
+    private int nextChatId = 1;
+
+    /// <summary>A player in the room says something. Returns the message (already added to the chat).</summary>
+    public ChatMessage Say(int playerId, string? text)
+    {
+        var player = Players.FirstOrDefault(p => p.Id == playerId)
+            ?? throw new MatchException("You're not in this match.");
+        var message = (text ?? "").Trim();
+        if (message.Length == 0) throw new MatchException("Type a message first.");
+        if (message.Length > MaxChatLength) throw new MatchException($"Messages are at most {MaxChatLength} characters.");
+        var line = new ChatMessage(nextChatId++, player.Id, player.Name, message, DateTime.UtcNow);
+        chat.Add(line);
+        if (chat.Count > ChatHistory) chat.RemoveRange(0, chat.Count - ChatHistory);
+        return line;
+    }
 
     // ---- play state ----
     private List<MatchCard> cards = [];
@@ -147,5 +172,5 @@ public class MatchRoom(string code, MatchPlayer host, int? size)
         Card: Status == MatchStatus.Playing && index < cards.Count
             ? new PublicCard(cards[index].Id, cards[index].Question, cards[index].ImagePath, cards[index].MoreImagePaths, cards[index].ImageCredit)
             : null,
-        Reveal: reveal, WinnerId: WinnerId);
+        Reveal: reveal, WinnerId: WinnerId, Chat: [.. chat]);
 }

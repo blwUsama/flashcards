@@ -75,6 +75,14 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
         return await Broadcast(room);
     }
 
+    /// <summary>Sends a chat message to everyone in the room (any time: lobby, during play, on the results).</summary>
+    public async Task<MatchState> SendChat(string? text)
+    {
+        var (room, playerId) = Require();
+        lock (room) Run(() => room.Say(playerId, text));
+        return await Broadcast(room);
+    }
+
     /// <summary>Either player moves to the next card after the reveal; the last one finishes the match.</summary>
     public async Task<MatchState> NextCard()
     {

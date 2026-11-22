@@ -152,4 +152,44 @@ public class MatchPlayTests
         room.Start(1, [Card(1, "A"), Card(2, "B")]);
         Assert.Equal("Answer the card first.", Assert.Throws<MatchException>(() => room.Next(1)).Message);
     }
+
+    [Fact]
+    public void Players_chat_in_their_room_and_everyone_sees_it_in_the_state()
+    {
+        var room = new MatchRoom("ABCDEF", Petru, null);
+        room.Join(Ana);
+        room.Say(1, "  hi Ana  ");
+        room.Say(2, "hello!");
+        Assert.Equal([(1, "Petru", "hi Ana"), (2, "Ana", "hello!")],
+            room.State().Chat.Select(m => (m.Id, m.Name, m.Text)));
+    }
+
+    [Fact]
+    public void Chat_refuses_empty_too_long_and_outsiders()
+    {
+        var room = new MatchRoom("ABCDEF", Petru, null);
+        Assert.Equal("Type a message first.", Assert.Throws<MatchException>(() => room.Say(1, "   ")).Message);
+        Assert.Throws<MatchException>(() => room.Say(1, new string('a', MatchRoom.MaxChatLength + 1)));
+        Assert.Equal("You're not in this match.", Assert.Throws<MatchException>(() => room.Say(3, "hi")).Message);
+        Assert.Empty(room.State().Chat);
+        room.Say(1, new string('a', MatchRoom.MaxChatLength)); // exactly the limit is fine
+    }
+
+    [Fact]
+    public void Chat_keeps_the_newest_messages_and_survives_the_match_start()
+    {
+        var room = new MatchRoom("ABCDEF", Petru, null);
+        room.Join(Ana);
+        for (var i = 1; i <= MatchRoom.ChatHistory + 5; i++) room.Say(1, $"m{i}");
+        var chat = room.State().Chat;
+        Assert.Equal(MatchRoom.ChatHistory, chat.Count);
+        Assert.Equal("m6", chat[0].Text);
+        Assert.Equal(MatchRoom.ChatHistory + 5, chat[^1].Id);
+
+        room.Connect("c1", 1);
+        room.Connect("c2", 2);
+        room.Start(1, [new MatchCard(1, "Q1", "A1", null, [], null, null, []), new MatchCard(2, "Q2", "A2", null, [], null, null, [])]);
+        room.Say(2, "good luck");
+        Assert.Equal("good luck", room.State().Chat[^1].Text);
+    }
 }
