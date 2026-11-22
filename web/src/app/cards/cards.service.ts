@@ -25,6 +25,11 @@ export class CardsService {
     return this.http.post<Card>(this.url, input);
   }
 
+  /** Gives every card a new random stored position (the default "Stored order"). */
+  reshuffle() {
+    return this.http.post<{ reshuffled: number }>(`${this.url}/reshuffle`, {});
+  }
+
   /** Judges a typed guess on the server (shared matcher for every quiz mode). */
   check(id: number, guess: string) {
     return this.http.post<CheckResult>(`${this.url}/${id}/check`, { guess });

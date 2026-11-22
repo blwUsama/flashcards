@@ -34,13 +34,45 @@ export class CardList {
 
   /** Which cards to list: every category ('all'), only uncategorized ('none'), or one category with its subcategories. */
   protected readonly filter = signal<'all' | 'none' | number>('all');
+  /** How to order the list: the stored (shuffled) order from the API, newest first, or A–Z by answer. */
+  protected readonly sort = signal<'stored' | 'newest' | 'az'>('stored');
   protected readonly visibleCards = computed(() => {
     const filter = this.filter();
-    if (filter === 'all') return this.cards();
-    if (filter === 'none') return this.cards().filter((c) => c.categoryId === null);
-    const ids = subtreeIds(this.categories(), filter);
-    return this.cards().filter((c) => c.categoryId !== null && ids.has(c.categoryId));
+    const ids = typeof filter === 'number' ? subtreeIds(this.categories(), filter) : null;
+    const shown = this.cards().filter((c) =>
+      filter === 'all'
+        ? true
+        : filter === 'none'
+          ? c.categoryId === null
+          : c.categoryId !== null && ids!.has(c.categoryId),
+    );
+    switch (this.sort()) {
+      case 'newest':
+        return [...shown].sort((a, b) => b.id - a.id);
+      case 'az':
+        return [...shown].sort((a, b) => a.answer.localeCompare(b.answer));
+      default:
+        return shown;
+    }
   });
+  protected readonly reshuffling = signal(false);
+
+  /** New random stored order for every card, then reload the list in that order. */
+  protected reshuffle() {
+    if (!confirm('Reshuffle the stored order of all cards?')) return;
+    this.reshuffling.set(true);
+    this.cardsService.reshuffle().subscribe({
+      next: () => {
+        this.reshuffling.set(false);
+        this.sort.set('stored');
+        this.load();
+      },
+      error: () => {
+        this.reshuffling.set(false);
+        this.listError.set('Could not reshuffle the cards.');
+      },
+    });
+  }
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
 

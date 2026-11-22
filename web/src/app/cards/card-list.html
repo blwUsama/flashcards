@@ -94,6 +94,26 @@
       }
       <option [ngValue]="'none'">Uncategorized</option>
     </select>
+    <label for="cardSort">Sort</label>
+    <select
+      id="cardSort"
+      name="cardSort"
+      [ngModel]="sort()"
+      (ngModelChange)="sort.set($event)"
+      class="rounded-md border border-gray-300 bg-white px-2 py-1"
+    >
+      <option value="stored">Stored order (shuffled)</option>
+      <option value="newest">Newest first</option>
+      <option value="az">A–Z by answer</option>
+    </select>
+    <button
+      type="button"
+      (click)="reshuffle()"
+      [disabled]="reshuffling()"
+      class="rounded-md border border-gray-300 px-3 py-1 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+    >
+      Reshuffle
+    </button>
     <span class="text-gray-400" id="cardCount">
       Showing {{ visibleCards().length }} of {{ cards().length }} cards
     </span>

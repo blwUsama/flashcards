@@ -222,4 +222,38 @@ describe('CardList', () => {
     await choose('All categories');
     expect(shown().length).toBe(4);
   });
+
+  it('sorts the list and reshuffles the stored order', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fixture = TestBed.createComponent(CardList);
+    const stored = [
+      makeCard({ id: 2, question: 'Q2', answer: 'Beta' }),
+      makeCard({ id: 3, question: 'Q3', answer: 'Alpha' }),
+      makeCard({ id: 1, question: 'Q1', answer: 'Gamma' }),
+    ];
+    http.expectOne('/api/cards').flush(stored);
+    http.expectOne('/api/categories').flush([]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const order = () =>
+      [...el.querySelectorAll('li p.font-medium')].map((p) => p.textContent!.trim());
+    const sortBy = async (value: string) => {
+      const select = el.querySelector('#cardSort') as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+
+    expect(order()).toEqual(['Q2', 'Q3', 'Q1']); // stored order as the API returns it
+    await sortBy('newest');
+    expect(order()).toEqual(['Q3', 'Q2', 'Q1']);
+    await sortBy('az');
+    expect(order()).toEqual(['Q3', 'Q2', 'Q1']); // Alpha, Beta, Gamma
+
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Reshuffle')!.click();
+    http.expectOne({ method: 'POST', url: '/api/cards/reshuffle' }).flush({ reshuffled: 3 });
+    http.expectOne('/api/cards').flush([stored[2], stored[0], stored[1]]);
+    await fixture.whenStable();
+    expect(order()).toEqual(['Q1', 'Q2', 'Q3']); // new stored order, sort back to "stored"
+  });
 });
