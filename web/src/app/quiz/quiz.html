@@ -19,10 +19,50 @@
       <option [ngValue]="player.id">{{ player.name }}</option>
     }
   </select>
+  @if (practice() && playerId() !== null && players().length > 1) {
+    <label for="opponent">vs</label>
+    <select
+      id="opponent"
+      name="opponent"
+      [ngModel]="opponentId()"
+      (ngModelChange)="chooseOpponent($event)"
+      class="rounded-md border border-gray-300 bg-white px-2 py-1"
+    >
+      <option [ngValue]="null">nobody (solo)</option>
+      @for (player of players(); track player.id) {
+        @if (player.id !== playerId()) {
+          <option [ngValue]="player.id">{{ player.name }}</option>
+        }
+      }
+    </select>
+  }
   @if (players().length === 0) {
     <a routerLink="/players" class="text-blue-600 hover:underline">Add players</a>
+  } @else if (!practice() && players().length > 1) {
+    <span class="text-gray-400">· 2-player games: use Practice</span>
   }
 </div>
+
+@if (twoPlayer() && session().length) {
+  <div class="mb-4 grid grid-cols-2 gap-2">
+    @for (s of scores(); track s.id) {
+      <div
+        class="rounded-lg border bg-white px-4 py-3 text-center"
+        [class]="
+          !done() && s.id === turnPlayerId()
+            ? 'border-blue-500 ring-2 ring-blue-200'
+            : 'border-gray-200'
+        "
+      >
+        <p class="truncate font-medium">{{ s.name }}</p>
+        <p class="text-2xl font-bold text-blue-600">{{ s.correct }}</p>
+        @if (!done() && s.id === turnPlayerId()) {
+          <p class="text-xs font-medium text-blue-600">their turn</p>
+        }
+      </div>
+    }
+  </div>
+}
 
 @if (loading()) {
   <p class="text-gray-500">Loading…</p>
@@ -47,10 +87,23 @@
   </div>
 } @else if (done()) {
   <div class="rounded-lg border border-gray-200 bg-white p-8 text-center">
-    <p class="text-2xl font-semibold">Done!</p>
-    <p class="mt-2 text-gray-600">
-      You got <strong>{{ correctCount() }} of {{ session().length }}</strong> right.
-    </p>
+    @if (twoPlayer()) {
+      @if (winnerId(); as winner) {
+        <p class="text-2xl font-semibold">🏆 {{ playerName(winner) }} wins!</p>
+      } @else {
+        <p class="text-2xl font-semibold">It's a tie!</p>
+      }
+      <p class="mt-2 text-gray-600">
+        {{ scores()[0].name }} {{ scores()[0].correct }} – {{ scores()[1].correct }}
+        {{ scores()[1].name }}
+        <span class="text-gray-400">({{ session().length / 2 }} cards each)</span>
+      </p>
+    } @else {
+      <p class="text-2xl font-semibold">Done!</p>
+      <p class="mt-2 text-gray-600">
+        You got <strong>{{ correctCount() }} of {{ session().length }}</strong> right.
+      </p>
+    }
     <div class="mt-6 flex flex-wrap justify-center gap-2">
       <button
         type="button"
@@ -71,7 +124,12 @@
 } @else {
   @if (current(); as card) {
     <p class="mb-2 text-sm text-gray-500">
-      Card {{ index() + 1 }} of {{ session().length }} · {{ correctCount() }} right so far
+      Card {{ index() + 1 }} of {{ session().length }} ·
+      @if (twoPlayer()) {
+        <strong class="text-gray-700">{{ playerName(turnPlayerId()) }}'s turn</strong>
+      } @else {
+        {{ correctCount() }} right so far
+      }
     </p>
     <div class="rounded-lg border border-gray-200 bg-white p-8 text-center">
       <p class="text-sm uppercase tracking-wide text-gray-500">Question</p>

@@ -1,7 +1,7 @@
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
 import { CategoriesService } from '../categories/categories.service';
 import { CardsService } from '../cards/cards.service';
 import { Card } from '../cards/card';
@@ -10,6 +10,7 @@ import { isCorrect } from './answer-match';
 import { Player } from '../players/player';
 import { PlayersService } from '../players/players.service';
 import { PlayerSelection } from '../players/player-selection';
+import { GamesService } from './games.service';
 
 /** Max cards per study session (practice mode has no limit). */
 export const SESSION_SIZE = 10;
@@ -25,14 +26,46 @@ export class Quiz {
   private readonly cardsService = inject(CardsService);
   private readonly playersService = inject(PlayersService);
   private readonly selection = inject(PlayerSelection);
+  private readonly gamesService = inject(GamesService);
 
-  /** All players, for the "Playing as" picker. */
+  /** All players, for the pickers. */
   protected readonly players = signal<Player[]>([]);
-  /** Who answers (null = guest: nothing recorded). Ignores a remembered player that was deleted. */
-  protected readonly playerId = computed(() => {
-    const id = this.selection.playerIds()[0];
-    return this.players().some((p) => p.id === id) ? id : null;
+  /** Remembered players that still exist (deleted ones are ignored). */
+  private readonly selectedIds = computed(() =>
+    this.selection.playerIds().filter((id) => this.players().some((p) => p.id === id)),
+  );
+  /** First player (null = guest: nothing recorded). */
+  protected readonly playerId = computed(() => this.selectedIds()[0] ?? null);
+  /** Opponent — only in practice mode (2-player games never change the schedule). */
+  protected readonly opponentId = computed(() =>
+    this.practice() ? (this.selectedIds()[1] ?? null) : null,
+  );
+  /** Players taking turns in this session: [], [a] or [a, b]. */
+  protected readonly activePlayers = computed(() =>
+    [this.playerId(), this.opponentId()].filter((id): id is number => id !== null),
+  );
+  protected readonly twoPlayer = computed(() => this.activePlayers().length === 2);
+  /** Whose turn it is: players alternate cards. */
+  protected readonly turnPlayerId = computed(() => {
+    const active = this.activePlayers();
+    return active.length ? active[this.index() % active.length] : null;
   });
+  /** Live score per active player. */
+  protected readonly scores = computed(() =>
+    this.activePlayers().map((id) => ({
+      id,
+      name: this.playerName(id),
+      correct: this.results().filter((r) => r.playerId === id && r.correct).length,
+    })),
+  );
+  /** Winner's id after a 2-player game (null = tie or not finished). */
+  protected readonly winnerId = computed(() => {
+    const [a, b] = this.scores();
+    if (!this.done() || !b || a.correct === b.correct) return null;
+    return a.correct > b.correct ? a.id : b.id;
+  });
+  /** Current game on the server (null = guest). */
+  private gameId: number | null = null;
 
   /**
    * Practice mode (?mode=practice): every card in the category and its subcategories, ignoring
@@ -64,9 +97,9 @@ export class Quiz {
   protected readonly verdict = signal<boolean | null>(null);
   protected readonly revealed = computed(() => this.verdict() !== null);
 
-  /** Right/wrong for each card answered so far in this session. */
-  protected readonly results = signal<boolean[]>([]);
-  protected readonly correctCount = computed(() => this.results().filter(Boolean).length);
+  /** Who answered each card so far in this session, and whether they got it right. */
+  protected readonly results = signal<{ playerId: number | null; correct: boolean }[]>([]);
+  protected readonly correctCount = computed(() => this.results().filter((r) => r.correct).length);
   protected readonly saving = signal(false);
   protected readonly saveFailed = signal(false);
 
@@ -80,18 +113,27 @@ export class Quiz {
   constructor() {
     // Focus the answer box whenever a new card shows it.
     effect(() => this.guessInput()?.nativeElement.focus());
-    this.playersService.list().subscribe((players) => this.players.set(players));
+    const route = inject(ActivatedRoute);
+    const destroyed = takeUntilDestroyed<ParamMap>();
 
-    // Re-runs when only the query string changes (e.g. switching category on /quiz).
-    inject(ActivatedRoute)
-      .queryParamMap.pipe(takeUntilDestroyed())
-      .subscribe((params) => {
-        const id = Number(params.get('category'));
-        this.categoryId.set(Number.isInteger(id) && id > 0 ? id : null);
-        this.practice.set(params.get('mode') === 'practice');
-        this.loadCategoryName();
-        this.start();
-      });
+    // Players first (the game needs them), then react to the query string — it re-runs when only
+    // the query changes (e.g. switching category on /quiz).
+    this.playersService.list().subscribe({
+      next: (players) => this.players.set(players),
+      error: () => this.players.set([]),
+      complete: () =>
+        route.queryParamMap.pipe(destroyed).subscribe((params) => {
+          const id = Number(params.get('category'));
+          this.categoryId.set(Number.isInteger(id) && id > 0 ? id : null);
+          this.practice.set(params.get('mode') === 'practice');
+          this.loadCategoryName();
+          this.start();
+        }),
+    });
+  }
+
+  protected playerName(id: number | null) {
+    return this.players().find((p) => p.id === id)?.name ?? 'Guest';
   }
 
   /** Loads the cards (due ones, or all of them in practice mode) and starts a new session. */
@@ -103,10 +145,7 @@ export class Quiz {
       : this.quizService.due(this.categoryId());
     cards$.subscribe({
       next: (cards) => {
-        this.session.set(shuffle(this.practice() ? cards : cards.slice(0, SESSION_SIZE)));
-        this.index.set(0);
-        this.results.set([]);
-        this.resetCard();
+        this.beginSession(shuffle(this.practice() ? cards : cards.slice(0, SESSION_SIZE)));
         this.loading.set(false);
       },
       error: () => {
@@ -156,36 +195,78 @@ export class Quiz {
     this.verdict.set(null);
   }
 
+  /** Sets up a session with these cards and starts a game for the active players. */
+  private beginSession(cards: Card[]) {
+    // 2 players: an even number of cards so both get the same number of turns.
+    const fair =
+      this.twoPlayer() && cards.length > 1
+        ? cards.slice(0, cards.length - (cards.length % 2))
+        : cards;
+    this.session.set(fair);
+    this.index.set(0);
+    this.results.set([]);
+    this.resetCard();
+    this.gameId = null;
+    const playerIds = this.activePlayers();
+    if (playerIds.length && fair.length) {
+      this.gamesService
+        .start({
+          playerIds,
+          categoryId: this.categoryId(),
+          mode: this.practice() ? 'practice' : 'study',
+        })
+        .subscribe({ next: (game) => (this.gameId = game.id), error: () => {} });
+    }
+  }
+
   protected choosePlayer(id: number | null) {
-    this.selection.set(id === null ? [] : [id]);
+    const opponent = this.selection.playerIds()[1];
+    this.selection.set(
+      id === null ? [] : opponent !== undefined && opponent !== id ? [id, opponent] : [id],
+    );
+    this.restartIfStarted();
+  }
+
+  protected chooseOpponent(id: number | null) {
+    const first = this.playerId();
+    if (first === null) return;
+    this.selection.set(id === null || id === first ? [first] : [first, id]);
+    this.restartIfStarted();
+  }
+
+  /** Changing players mid-session starts over (a new game with the new line-up). */
+  private restartIfStarted() {
+    if (!this.loading() && this.session().length) this.beginSession(shuffle(this.session()));
   }
 
   /** Records the current card's result (and the player's attempt) and moves to the next one. */
   private advance() {
     const card = this.current();
-    const playerId = this.playerId();
+    const playerId = this.turnPlayerId();
+    const correct = this.verdict() ?? false;
     if (card && playerId !== null) {
       this.playersService
         .recordAttempt({
           playerId,
           cardId: card.id,
-          correct: this.verdict() ?? false,
+          correct,
           mode: this.practice() ? 'practice' : 'study',
+          gameId: this.gameId,
         })
         .subscribe({ error: () => {} }); // stats are best-effort; never block the quiz
     }
-    this.results.update((r) => [...r, this.verdict() ?? false]);
+    this.results.update((r) => [...r, { playerId, correct }]);
     this.index.update((i) => i + 1);
     this.resetCard();
+    if (this.done() && this.gameId !== null) {
+      this.gamesService.finish(this.gameId).subscribe({ error: () => {} });
+    }
   }
 
   /** Go through the same cards again (reshuffled), unrated, so the schedule isn't touched. */
   protected retake() {
     this.practice.set(true);
-    this.session.update((cards) => shuffle(cards));
-    this.index.set(0);
-    this.results.set([]);
-    this.resetCard();
+    this.beginSession(shuffle(this.session()));
   }
 
   /** Practice mode: move on without rating. */

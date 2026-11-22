@@ -26,6 +26,7 @@ export class PlayersService {
     cardId: number;
     correct: boolean;
     mode: AttemptMode;
+    gameId?: number | null;
   }) {
     return this.http.post('/api/attempts', attempt);
   }

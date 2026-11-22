@@ -33,8 +33,9 @@ describe('Quiz', () => {
 
   async function render(due: Card[], players: Player[] = []) {
     const fixture = TestBed.createComponent(Quiz);
-    http.expectOne('/api/quiz/due').flush(due);
     http.expectOne('/api/players').flush(players);
+    await fixture.whenStable();
+    http.expectOne('/api/quiz/due').flush(due);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const click = async (label: string) => {
@@ -238,12 +239,73 @@ describe('Quiz', () => {
       (el.querySelector('select#player') as HTMLSelectElement).selectedOptions[0].textContent,
     ).toContain('Petru');
 
+    const game = http.expectOne({ method: 'POST', url: '/api/games' });
+    expect(game.request.body).toEqual({ playerIds: [7], categoryId: null, mode: 'study' });
+    game.flush({ id: 3 });
+
     await typeAnswer(el, fixture, 'A1');
     await click('Good');
     http.expectOne('/api/cards/1/review').flush(makeCard({ id: 1 }));
     const attempt = http.expectOne({ method: 'POST', url: '/api/attempts' });
-    expect(attempt.request.body).toEqual({ playerId: 7, cardId: 1, correct: true, mode: 'study' });
+    expect(attempt.request.body).toEqual({
+      playerId: 7,
+      cardId: 1,
+      correct: true,
+      mode: 'study',
+      gameId: 3,
+    });
     attempt.flush({});
+    http.expectOne('/api/games/3/finish').flush({});
     await fixture.whenStable();
+  });
+
+  it('2 players: alternating turns, live scores, winner, even number of cards', async () => {
+    localStorage.setItem('flashcards.playerIds', JSON.stringify([7, 8]));
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/quiz?mode=practice', Quiz);
+    http.expectOne('/api/players').flush([
+      { id: 7, name: 'Petru', createdAt: '' },
+      { id: 8, name: 'Ana', createdAt: '' },
+    ]);
+    await harness.fixture.whenStable();
+    const cards = makeCards(3);
+    http.expectOne('/api/cards').flush(cards); // 3 cards → trimmed to 2 (one each)
+    const game = http.expectOne({ method: 'POST', url: '/api/games' });
+    expect(game.request.body).toEqual({ playerIds: [7, 8], categoryId: null, mode: 'practice' });
+    game.flush({ id: 5 });
+    await harness.fixture.whenStable();
+    const el = harness.routeNativeElement!;
+    const answerOf = () =>
+      cards.find(
+        (c) => c.question === el.querySelector('.text-2xl.font-medium')!.textContent!.trim(),
+      )!.answer;
+    const clickNext = async () => {
+      [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Next')!.click();
+      await harness.fixture.whenStable();
+    };
+
+    expect(el.textContent).toContain('Card 1 of 2');
+    expect(el.textContent).toContain("Petru's turn");
+    await typeAnswer(el, harness.fixture, answerOf()); // Petru right
+    await clickNext();
+    expect(http.expectOne('/api/attempts').request.body).toMatchObject({
+      playerId: 7,
+      correct: true,
+      gameId: 5,
+    });
+
+    expect(el.textContent).toContain("Ana's turn");
+    await typeAnswer(el, harness.fixture, 'no idea'); // Ana wrong
+    await clickNext();
+    expect(http.expectOne('/api/attempts').request.body).toMatchObject({
+      playerId: 8,
+      correct: false,
+      gameId: 5,
+    });
+    http.expectOne('/api/games/5/finish').flush({});
+    await harness.fixture.whenStable();
+
+    expect(el.textContent).toContain('🏆 Petru wins!');
+    expect(el.textContent).toContain('Petru 1 – 0 Ana');
   });
 });
