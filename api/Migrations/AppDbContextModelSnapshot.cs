@@ -75,6 +75,9 @@ namespace Flashcards.Api.Migrations
                     b.Property<double>("Ease")
                         .HasColumnType("REAL");
 
+                    b.Property<string>("ImageCredit")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ImagePath")
                         .HasColumnType("TEXT");
 

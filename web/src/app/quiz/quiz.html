@@ -139,6 +139,9 @@
           alt="Question image"
           class="mx-auto mt-3 max-h-72 max-w-full rounded-md border border-gray-200 object-contain"
         />
+        @if (card.imageCredit) {
+          <p class="mt-1 text-xs text-gray-400">{{ card.imageCredit }}</p>
+        }
       }
       @if (card.question) {
         <p class="mt-2 text-2xl font-medium break-words">{{ card.question }}</p>

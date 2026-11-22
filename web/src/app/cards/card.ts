@@ -4,6 +4,8 @@ export interface Card {
   answer: string;
   /** Question image URL, e.g. "/api/images/abc.png". */
   imagePath: string | null;
+  /** Author/license of the image, if it needs attribution. */
+  imageCredit?: string | null;
   categoryId: number | null;
   createdAt: string;
   // Spaced repetition state (managed by the API)

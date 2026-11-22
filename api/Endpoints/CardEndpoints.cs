@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Endpoints;
 
-public record CardInput(string? Question, string? Answer, string? ImagePath = null, int? CategoryId = null);
+public record CardInput(string? Question, string? Answer, string? ImagePath = null, int? CategoryId = null,
+    string? ImageCredit = null);
 
 public record ReviewInput(Rating? Rating);
 
@@ -36,6 +37,7 @@ public static class CardEndpoints
                 Answer = input.Answer!.Trim(),
                 ImagePath = NullIfBlank(input.ImagePath),
                 CategoryId = input.CategoryId,
+                ImageCredit = NullIfBlank(input.ImageCredit),
             };
             db.Cards.Add(card);
             await db.SaveChangesAsync();
@@ -53,6 +55,7 @@ public static class CardEndpoints
             card.Answer = input.Answer!.Trim();
             card.ImagePath = NullIfBlank(input.ImagePath);
             card.CategoryId = input.CategoryId;
+            if (input.ImageCredit is not null) card.ImageCredit = NullIfBlank(input.ImageCredit);
             await db.SaveChangesAsync();
             return Results.Ok(card);
         });
