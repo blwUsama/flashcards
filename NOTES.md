@@ -1,6 +1,9 @@
 # Notes
 
 ## Where I left off
+- Cards travel through git as deck files: an empty database seeds itself from decks/*.json on startup
+  (DeckSeeder), and scripts/export_decks.py turns a machine's cards into deck files. The cards made on the night
+  of 21–22 Nov exist only in that machine's api/flashcards.db until they're exported.
 - Tags replaced categories (Phase 11): free-form tags on cards, a tag graph with several parents per tag,
   filters (all / any, each tag including everything below it) in the quiz, card list, online matches and stats,
   and a Tags page. Old categories were migrated into tags (same-named ones merged into one tag with two parents).

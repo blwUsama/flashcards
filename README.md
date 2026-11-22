@@ -17,6 +17,29 @@ cd web && npm start      # web app on http://localhost:4200
 
 Open http://localhost:4200. First time in `web/`, run `npm install`.
 
+The first start with an empty database fills it from the deck files in `decks/` (all of them except the example),
+so every machine starts with the same cards. A database that already has cards is left alone.
+
+## Your cards on every machine
+
+Cards live in each machine's own `api/flashcards.db` and uploaded images in `api/uploads/`. Neither is in git, so
+cards you make in the app stay on your machine until you export them:
+
+```
+cd api && dotnet run                        # the API must be running (and up to date, so tags exist)
+python3 scripts/export_decks.py             # writes decks/<main tag>.json + images in media/exported/
+git add decks media/exported && git commit -m "decks: my cards" && git push
+```
+
+On another machine, after `git pull`:
+- **fresh database** (delete `api/flashcards.db`, or a new clone): just start the API; it loads every deck.
+  This also resets review progress, players and stats on that machine.
+- **keep your database**: `python3 scripts/import_deck.py decks/<deck>.json …` adds the cards you don't have yet.
+
+Only cards travel this way. Review schedules, players and stats stay per machine (sharing those live would need a
+hosted database). `export_decks.py` keeps deck files that already exist unless you pass `--force`; `--tag "…"`
+exports only some decks.
+
 ## Database changes
 
 ```
@@ -57,7 +80,8 @@ Each image becomes a "Who is this?" card whose answer is the sub-folder name. Sa
 
 ## Starter decks
 
-Four decks of 20 cards, tagged into one graph (continents under Geography, eras under History):
+Four decks of 20 cards, tagged into one graph (continents under Geography, eras under History). A fresh database
+loads them automatically; into an existing one:
 
 ```
 python3 scripts/import_deck.py decks/countries.json decks/flags.json decks/history-facts.json decks/famous-people.json
