@@ -14,7 +14,7 @@ public static class QuizEndpoints
         quiz.MapGet("/due", async (int? categoryId, AppDbContext db) =>
         {
             var now = DateTime.UtcNow;
-            var query = db.Cards.Where(c => c.DueDate <= now);
+            var query = db.CardsWithTags().Where(c => c.DueDate <= now);
             if (categoryId is { } id)
             {
                 var ids = await CategoryTree.SubtreeIdsAsync(db, id);

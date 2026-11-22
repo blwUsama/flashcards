@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Flashcards.Api.Endpoints;
 
 public record CardInput(string? Question, string? Answer, string? ImagePath = null, int? CategoryId = null,
-    string? ImageCredit = null, string? InfoUrl = null, List<string>? Notes = null, List<string>? MoreImagePaths = null);
+    string? ImageCredit = null, string? InfoUrl = null, List<string>? Notes = null, List<string>? MoreImagePaths = null,
+    List<string>? Tags = null);
 
 public record ReviewInput(Rating? Rating);
 
@@ -24,7 +25,7 @@ public static class CardEndpoints
         // Stored (shuffled) order. Optional ?categoryId= filter (includes subcategories).
         cards.MapGet("/", async (int? categoryId, AppDbContext db) =>
         {
-            var query = db.Cards.AsQueryable();
+            var query = db.CardsWithTags();
             if (categoryId is { } id)
             {
                 var ids = await CategoryTree.SubtreeIdsAsync(db, id);
@@ -48,6 +49,7 @@ public static class CardEndpoints
                 Notes = CleanNotes(input.Notes),
                 MoreImagePaths = CleanNotes(input.MoreImagePaths),
             };
+            await SetTags(db, card, input.Tags ?? []);
             db.Cards.Add(card);
             await db.SaveChangesAsync();
             return Results.Created($"/api/cards/{card.Id}", card);
@@ -57,7 +59,7 @@ public static class CardEndpoints
         {
             if (await Validate(input, db) is { } errors) return Results.ValidationProblem(errors);
 
-            var card = await db.Cards.FindAsync(id);
+            var card = await db.CardsWithTags().FirstOrDefaultAsync(c => c.Id == id);
             if (card is null) return Results.NotFound();
 
             card.Question = input.Question?.Trim() ?? "";
@@ -68,6 +70,7 @@ public static class CardEndpoints
             card.InfoUrl = NullIfBlank(input.InfoUrl);
             if (input.Notes is not null) card.Notes = CleanNotes(input.Notes); // null = keep existing notes
             if (input.MoreImagePaths is not null) card.MoreImagePaths = CleanNotes(input.MoreImagePaths);
+            if (input.Tags is not null) await SetTags(db, card, input.Tags); // null = keep existing tags
             await db.SaveChangesAsync();
             return Results.Ok(card);
         });
@@ -106,7 +109,7 @@ public static class CardEndpoints
                     ["rating"] = ["Rating is required: forgot, hard, good or easy."],
                 });
 
-            var card = await db.Cards.FindAsync(id);
+            var card = await db.CardsWithTags().FirstOrDefaultAsync(c => c.Id == id);
             if (card is null) return Results.NotFound();
 
             var next = Sm2.Review(new ReviewState(card.Repetitions, card.Interval, card.Ease), rating);
@@ -139,7 +142,30 @@ public static class CardEndpoints
             errors["infoUrl"] = ["Link must start with http:// or https://"];
         if (input.CategoryId is { } categoryId && !await db.Categories.AnyAsync(c => c.Id == categoryId))
             errors["categoryId"] = ["Category does not exist."];
+        if (input.Tags is { } tags)
+        {
+            if (tags.Select(t => TagNames.Problem(TagNames.Clean(t))).FirstOrDefault(p => p is not null) is { } problem) errors["tags"] = [problem];
+            else if (tags.Count > MaxTags) errors["tags"] = [$"At most {MaxTags} tags per card."];
+        }
         return errors.Count > 0 ? errors : null;
+    }
+
+    private const int MaxTags = 20;
+
+    /// <summary>
+    /// Gives the card exactly these tags, in this order (first = main tag). Unknown names become new tags.
+    /// Updates the existing links in place (removing and re-adding the same link would clash in EF's tracker).
+    /// </summary>
+    private static async Task SetTags(AppDbContext db, Card card, List<string> names)
+    {
+        var tags = await TagNames.ResolveAsync(db, names, create: true);
+        card.CardTags.RemoveAll(ct => !tags.Any(t => ct.Tag == t || (t.Id != 0 && ct.TagId == t.Id)));
+        for (var i = 0; i < tags.Count; i++)
+        {
+            var link = card.CardTags.FirstOrDefault(ct => ct.Tag == tags[i] || (tags[i].Id != 0 && ct.TagId == tags[i].Id));
+            if (link is null) card.CardTags.Add(link = new CardTag { Tag = tags[i] });
+            link.Position = i;
+        }
     }
 
     /// <summary>Trims notes and drops empty ones.</summary>
