@@ -1,0 +1,140 @@
+<h2 class="mb-4 text-xl font-semibold">Stats</h2>
+
+@if (players().length === 0) {
+  <p class="text-gray-500">
+    No players yet.
+    <a routerLink="/players" class="text-blue-600 hover:underline">Add players</a> and play a quiz
+    to see stats.
+  </p>
+} @else {
+  <div class="mb-4 flex items-center gap-2 text-sm text-gray-600">
+    <label for="statsPlayer">Player</label>
+    <select
+      id="statsPlayer"
+      [ngModel]="playerId()"
+      (ngModelChange)="choose($event)"
+      class="rounded-md border border-gray-300 bg-white px-2 py-1"
+    >
+      @for (p of players(); track p.id) {
+        <option [ngValue]="p.id">{{ p.name }}</option>
+      }
+    </select>
+  </div>
+
+  @if (stats(); as s) {
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div class="rounded-lg border border-gray-200 bg-white p-4 text-center">
+        <p class="text-2xl font-bold text-blue-600">{{ s.answered }}</p>
+        <p class="text-sm text-gray-500">answered</p>
+      </div>
+      <div class="rounded-lg border border-gray-200 bg-white p-4 text-center">
+        <p class="text-2xl font-bold text-blue-600">{{ s.accuracy | number: '1.0-1' }}%</p>
+        <p class="text-sm text-gray-500">right ({{ s.correct }})</p>
+      </div>
+      <div class="rounded-lg border border-gray-200 bg-white p-4 text-center">
+        <p class="text-2xl font-bold text-blue-600">{{ s.bestStreak }}</p>
+        <p class="text-sm text-gray-500">best streak (now {{ s.currentStreak }})</p>
+      </div>
+      <div class="rounded-lg border border-gray-200 bg-white p-4 text-center">
+        <p class="text-2xl font-bold text-blue-600">{{ s.games.won }}–{{ s.games.lost }}</p>
+        <p class="text-sm text-gray-500">2-player W–L ({{ s.games.tied }} tied)</p>
+      </div>
+    </div>
+    @if (s.lastPlayed) {
+      <p class="mt-2 text-xs text-gray-400">Last played {{ s.lastPlayed | date: 'medium' }}</p>
+    }
+
+    <h3 class="mt-6 mb-2 font-semibold">Last 7 days</h3>
+    <div class="flex h-32 items-end gap-2 rounded-lg border border-gray-200 bg-white p-4">
+      @for (d of s.last7Days; track d.date) {
+        <div
+          class="flex flex-1 flex-col items-center justify-end gap-1"
+          [title]="d.correct + ' of ' + d.answered + ' right'"
+        >
+          <div
+            class="flex w-full flex-col justify-end"
+            [style.height.px]="(d.answered / maxDay()) * 72"
+          >
+            <div
+              class="w-full rounded-t bg-red-300"
+              [style.flex-grow]="d.answered - d.correct"
+            ></div>
+            <div class="w-full bg-green-500" [style.flex-grow]="d.correct"></div>
+          </div>
+          <span class="text-xs text-gray-500">{{ d.date | date: 'EEE' }}</span>
+        </div>
+      }
+    </div>
+    <p class="mt-1 text-xs text-gray-400">Green = right, red = wrong.</p>
+
+    @if (s.byCategory.length) {
+      <h3 class="mt-6 mb-2 font-semibold">By category</h3>
+      <ul class="space-y-2">
+        @for (c of s.byCategory; track c.categoryId) {
+          <li class="rounded-lg border border-gray-200 bg-white p-3">
+            <div class="flex justify-between text-sm">
+              <span class="font-medium">{{ c.name }}</span>
+              <span class="text-gray-500"
+                >{{ c.correct }} / {{ c.answered }} · {{ percent(c.correct, c.answered) }}%</span
+              >
+            </div>
+            <div class="mt-2 h-2 rounded bg-gray-100">
+              <div
+                class="h-2 rounded bg-green-500"
+                [style.width.%]="percent(c.correct, c.answered)"
+              ></div>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (s.hardestCards.length) {
+      <h3 class="mt-6 mb-2 font-semibold">Hardest cards</h3>
+      <ul class="space-y-2">
+        @for (c of s.hardestCards; track c.cardId) {
+          <li class="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3">
+            @if (c.imagePath) {
+              <img [src]="c.imagePath" alt="" class="h-12 w-12 rounded object-cover" />
+            }
+            <span class="flex-1 font-medium">{{ c.answer }}</span>
+            <span class="text-sm text-red-600"
+              >{{ c.answered - c.correct }} wrong of {{ c.answered }}</span
+            >
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  @if (players().length > 1) {
+    <h3 class="mt-8 mb-2 font-semibold">Head to head</h3>
+    <div class="mb-2 flex items-center gap-2 text-sm text-gray-600">
+      <span>{{ name(playerId()) }} vs</span>
+      <select
+        id="h2hOpponent"
+        [ngModel]="opponentId()"
+        (ngModelChange)="chooseOpponent($event)"
+        class="rounded-md border border-gray-300 bg-white px-2 py-1"
+      >
+        @for (p of players(); track p.id) {
+          @if (p.id !== playerId()) {
+            <option [ngValue]="p.id">{{ p.name }}</option>
+          }
+        }
+      </select>
+    </div>
+    @if (h2h(); as h) {
+      <div class="rounded-lg border border-gray-200 bg-white p-4 text-center">
+        <p class="text-3xl font-bold">
+          <span class="text-blue-600">{{ h.aWins }}</span>
+          <span class="text-gray-300"> – </span>
+          <span class="text-blue-600">{{ h.bWins }}</span>
+        </p>
+        <p class="text-sm text-gray-500">
+          {{ name(h.playerA) }} vs {{ name(h.playerB) }} · {{ h.games }} games · {{ h.ties }} tied
+        </p>
+      </div>
+    }
+  }
+}
