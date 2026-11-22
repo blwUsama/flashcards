@@ -13,6 +13,8 @@ export interface Card {
   /** Extra notes shown with the answer. */
   notes?: string[];
   categoryId: number | null;
+  /** Tag names in order; the first is the card's main tag. */
+  tags: string[];
   createdAt: string;
   // Spaced repetition state (managed by the API)
   repetitions: number;
@@ -26,6 +28,7 @@ export interface CardInput {
   answer: string;
   imagePath: string | null;
   categoryId: number | null;
+  tags: string[];
   infoUrl: string | null;
   notes: string[];
   moreImagePaths: string[];

@@ -45,6 +45,13 @@
     <span class="text-sm text-gray-500"> — optional, shown with the answer</span>
     <app-notes-editor class="mt-1" [(notes)]="notes" />
   </div>
+  <div>
+    <span class="text-sm font-medium text-gray-700">Tags</span>
+    <span class="text-sm text-gray-500">
+      — optional; the first is the main tag. New names become tags.</span
+    >
+    <app-tag-input class="mt-1" [(tags)]="tags" [suggestions]="tagNames()" />
+  </div>
   <label class="block">
     <span class="text-sm font-medium text-gray-700">Category</span>
     <select
@@ -94,6 +101,15 @@
       }
       <option [ngValue]="'none'">Uncategorized</option>
     </select>
+    <label class="flex items-center gap-1">
+      <input
+        type="checkbox"
+        name="untaggedOnly"
+        [ngModel]="untaggedOnly()"
+        (ngModelChange)="untaggedOnly.set($event)"
+      />
+      Untagged only
+    </label>
     <label for="cardSort">Sort</label>
     <select
       id="cardSort"
@@ -118,11 +134,33 @@
       Showing {{ visibleCards().length }} of {{ cards().length }} cards
     </span>
   </div>
+  @if (!untaggedOnly()) {
+    <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-gray-600">
+      <span>Tags</span>
+      <app-tag-input
+        id="filterTags"
+        class="min-w-48 flex-1"
+        [(tags)]="filterTags"
+        [suggestions]="tagNames()"
+        placeholder="Filter by tags (includes tags below them)"
+      />
+      <select
+        id="filterMatch"
+        name="filterMatch"
+        [ngModel]="filterMatch()"
+        (ngModelChange)="filterMatch.set($event)"
+        class="rounded-md border border-gray-300 bg-white px-2 py-1"
+      >
+        <option value="all">all of them</option>
+        <option value="any">any of them</option>
+      </select>
+    </div>
+  }
   @if (listError()) {
     <p class="mb-2 text-sm text-red-600">{{ listError() }}</p>
   }
   @if (visibleCards().length === 0) {
-    <p class="text-gray-500">No cards in this category.</p>
+    <p class="text-gray-500">No cards match this filter.</p>
   }
   <ul class="space-y-2">
     @for (card of visibleCards(); track card.id) {
@@ -149,6 +187,7 @@
                 <option [ngValue]="option.id">{{ option.label }}</option>
               }
             </select>
+            <app-tag-input [(tags)]="editTags" [suggestions]="tagNames()" />
             <input
               name="editAnswer"
               [(ngModel)]="editAnswer"
@@ -204,10 +243,21 @@
               <p class="text-gray-600 break-words">{{ card.answer }}</p>
               @if (categoryName(card.categoryId); as name) {
                 <span
-                  class="mt-1 inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700"
+                  class="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700"
                 >
                   {{ name }}
                 </span>
+              }
+              @for (tag of card.tags; track tag; let first = $first) {
+                <button
+                  type="button"
+                  (click)="filterBy(tag)"
+                  title="Show cards with this tag"
+                  class="mt-1 mr-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium"
+                  [class]="first ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700'"
+                >
+                  {{ tag }}
+                </button>
               }
             </div>
             <div class="flex shrink-0 gap-3 text-sm">

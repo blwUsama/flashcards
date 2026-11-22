@@ -60,6 +60,7 @@ describe('CardList', () => {
       answer: 'New A',
       imagePath: null,
       categoryId: null,
+      tags: [],
       infoUrl: null,
       notes: [],
       moreImagePaths: [],
@@ -97,6 +98,7 @@ describe('CardList', () => {
       answer: 'New A',
       imagePath: null,
       categoryId: null,
+      tags: [],
       infoUrl: null,
       notes: [],
       moreImagePaths: [],
@@ -145,6 +147,7 @@ describe('CardList', () => {
       answer: 'A1',
       imagePath: '/api/images/a.png',
       categoryId: null,
+      tags: [],
       infoUrl: null,
       notes: [],
       moreImagePaths: [],
@@ -255,5 +258,83 @@ describe('CardList', () => {
     http.expectOne('/api/cards').flush([stored[2], stored[0], stored[1]]);
     await fixture.whenStable();
     expect(order()).toEqual(['Q1', 'Q2', 'Q3']); // new stored order, sort back to "stored"
+  });
+
+  it('saves tags typed on a new card and shows them as chips', async () => {
+    const fixture = TestBed.createComponent(CardList);
+    http.expectOne('/api/cards').flush([]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const tagBox = el.querySelector('form app-tag-input input') as HTMLInputElement;
+    tagBox.value = 'Flags, Europe,';
+    tagBox.dispatchEvent(new Event('input'));
+    const question = el.querySelector('textarea')!;
+    question.value = 'Q';
+    question.dispatchEvent(new Event('input'));
+    const answer = el.querySelector('input[name="answer"]') as HTMLInputElement;
+    answer.value = 'A';
+    answer.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    const req = http.expectOne({ method: 'POST', url: '/api/cards' });
+    expect(req.request.body.tags).toEqual(['Flags', 'Europe']);
+    req.flush(makeCard({ id: 1, question: 'Q', answer: 'A', tags: ['Flags', 'Europe'] }));
+    await fixture.whenStable();
+    expect(el.querySelector('li')!.textContent).toContain('Europe');
+  });
+
+  it('filters by tags through grandparents, with all / any, or untagged only', async () => {
+    const fixture = TestBed.createComponent(CardList);
+    http
+      .expectOne('/api/cards')
+      .flush([
+        makeCard({ id: 1, question: 'Logan', tags: ['Dacia'] }),
+        makeCard({ id: 2, question: 'Focus', tags: ['Cars'] }),
+        makeCard({ id: 3, question: 'Brake pad', tags: ['Parts'] }),
+        makeCard({ id: 4, question: 'Loose' }),
+      ]);
+    const tag = (id: number, name: string, parentIds: number[] = []) => ({
+      id,
+      name,
+      parentIds,
+      cardCount: 0,
+      dueCount: 0,
+    });
+    http
+      .expectOne('/api/tags')
+      .flush([
+        tag(1, 'Vehicles'),
+        tag(2, 'Cars', [1]),
+        tag(3, 'Dacia', [2, 4]),
+        tag(4, 'Made in Romania'),
+        tag(5, 'Parts', [4]),
+      ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const shown = () =>
+      [...el.querySelectorAll('li p.font-medium')].map((p) => p.textContent!.trim()).sort();
+    const box = () => el.querySelector('#filterTags input') as HTMLInputElement;
+    const addFilter = async (text: string) => {
+      box().value = text + ',';
+      box().dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+
+    await addFilter('Vehicles');
+    expect(shown()).toEqual(['Focus', 'Logan']); // Dacia is under Cars, under Vehicles
+    await addFilter('Made in Romania');
+    expect(shown()).toEqual(['Logan']); // all: a Vehicle AND made in Romania
+    const match = el.querySelector('#filterMatch') as HTMLSelectElement;
+    match.value = 'any';
+    match.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(shown()).toEqual(['Brake pad', 'Focus', 'Logan']);
+
+    const untagged = el.querySelector('input[name="untaggedOnly"]') as HTMLInputElement;
+    untagged.click();
+    await fixture.whenStable();
+    expect(shown()).toEqual(['Loose']);
   });
 });

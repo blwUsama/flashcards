@@ -3,6 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { ImagePicker } from '../images/image-picker';
 import { NotesEditor } from '../notes/notes-editor';
 import { MoreImages } from '../images/more-images';
+import { TagInput } from '../tags/tag-input';
+import { Tag, TagMatch } from '../tags/tag';
+import { TagsService } from '../tags/tags.service';
+import { tagMatcher } from '../tags/graph';
 import { Category } from '../categories/category';
 import { CategoriesService } from '../categories/categories.service';
 import { flattenTree, subtreeIds } from '../categories/tree';
@@ -11,12 +15,22 @@ import { CardsService } from './cards.service';
 
 @Component({
   selector: 'app-card-list',
-  imports: [FormsModule, ImagePicker, NotesEditor, MoreImages],
+  imports: [FormsModule, ImagePicker, NotesEditor, MoreImages, TagInput],
   templateUrl: './card-list.html',
 })
 export class CardList {
   private readonly cardsService = inject(CardsService);
   private readonly categoriesService = inject(CategoriesService);
+  private readonly tagsService = inject(TagsService);
+
+  protected readonly allTags = signal<Tag[]>([]);
+  /** Existing tag names, for suggestions while typing. */
+  protected readonly tagNames = computed(() => this.allTags().map((t) => t.name));
+  /** Show only cards under these tags (each includes the tags below it); empty = no tag filter. */
+  protected readonly filterTags = signal<string[]>([]);
+  protected readonly filterMatch = signal<TagMatch>('all');
+  /** Only cards without any tag. */
+  protected readonly untaggedOnly = signal(false);
 
   protected readonly categories = signal<Category[]>([]);
   /** Picker options in tree order, indented by depth. */
@@ -39,12 +53,16 @@ export class CardList {
   protected readonly visibleCards = computed(() => {
     const filter = this.filter();
     const ids = typeof filter === 'number' ? subtreeIds(this.categories(), filter) : null;
-    const shown = this.cards().filter((c) =>
-      filter === 'all'
-        ? true
-        : filter === 'none'
-          ? c.categoryId === null
-          : c.categoryId !== null && ids!.has(c.categoryId),
+    const underTags = tagMatcher(this.allTags(), this.filterTags(), this.filterMatch());
+    const untagged = this.untaggedOnly();
+    const shown = this.cards().filter(
+      (c) =>
+        (filter === 'all'
+          ? true
+          : filter === 'none'
+            ? c.categoryId === null
+            : c.categoryId !== null && ids!.has(c.categoryId)) &&
+        (untagged ? !c.tags?.length : underTags(c.tags ?? [])),
     );
     switch (this.sort()) {
       case 'newest':
@@ -81,6 +99,7 @@ export class CardList {
   protected readonly answer = signal('');
   protected readonly imagePath = signal<string | null>(null);
   protected readonly categoryId = signal<number | null>(null);
+  protected readonly tags = signal<string[]>([]);
   protected readonly infoUrl = signal('');
   protected readonly notes = signal<string[]>([]);
   protected readonly moreImages = signal<string[]>([]);
@@ -97,6 +116,7 @@ export class CardList {
   protected readonly editAnswer = signal('');
   protected readonly editImagePath = signal<string | null>(null);
   protected readonly editCategoryId = signal<number | null>(null);
+  protected readonly editTags = signal<string[]>([]);
   protected readonly editInfoUrl = signal('');
   protected readonly editNotes = signal<string[]>([]);
   protected readonly editMoreImages = signal<string[]>([]);
@@ -109,6 +129,19 @@ export class CardList {
   constructor() {
     this.load();
     this.categoriesService.list().subscribe((categories) => this.categories.set(categories));
+    this.loadTags();
+  }
+
+  /** Reload tags (new names typed on a card become tags on save). */
+  private loadTags() {
+    this.tagsService.list().subscribe({ next: (tags) => this.allTags.set(tags), error: () => {} });
+  }
+
+  /** Clicking a tag on a card filters by it. */
+  protected filterBy(tag: string) {
+    this.untaggedOnly.set(false);
+    if (!this.filterTags().some((t) => t.toLowerCase() === tag.toLowerCase()))
+      this.filterTags.update((list) => [...list, tag]);
   }
 
   protected categoryName(id: number | null) {
@@ -125,6 +158,7 @@ export class CardList {
         answer: this.answer(),
         imagePath: this.imagePath(),
         categoryId: this.categoryId(),
+        tags: this.tags(),
         infoUrl: this.infoUrl().trim() || null,
         notes: cleanNotes(this.notes()),
         moreImagePaths: this.moreImages(),
@@ -139,6 +173,7 @@ export class CardList {
           this.notes.set([]);
           this.moreImages.set([]);
           this.saving.set(false);
+          this.loadTags(); // keep the tags for the next card, but pick up new names
         },
         error: () => {
           this.saveFailed.set(true);
@@ -153,6 +188,7 @@ export class CardList {
     this.editAnswer.set(card.answer);
     this.editImagePath.set(card.imagePath);
     this.editCategoryId.set(card.categoryId);
+    this.editTags.set([...(card.tags ?? [])]);
     this.editInfoUrl.set(card.infoUrl ?? '');
     this.editNotes.set([...(card.notes ?? [])]);
     this.editMoreImages.set([...(card.moreImagePaths ?? [])]);
@@ -171,6 +207,7 @@ export class CardList {
         answer: this.editAnswer(),
         imagePath: this.editImagePath(),
         categoryId: this.editCategoryId(),
+        tags: this.editTags(),
         infoUrl: this.editInfoUrl().trim() || null,
         notes: cleanNotes(this.editNotes()),
         moreImagePaths: this.editMoreImages(),
@@ -179,6 +216,7 @@ export class CardList {
         next: (updated) => {
           this.cards.update((cards) => cards.map((c) => (c.id === updated.id ? updated : c)));
           this.editingId.set(null);
+          this.loadTags();
         },
         error: () => this.listError.set('Could not save your changes.'),
       });
