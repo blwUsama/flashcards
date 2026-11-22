@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Draw 40 national flags (simple stripe/cross/disc designs) as PNGs, ready for import_folder.py.
+Draw 60 national flags (simple stripe/cross/disc designs) as PNGs, ready for import_folder.py.
 
     python3 scripts/make_flags_deck.py media/flags
     python3 scripts/import_folder.py media/flags "Flags of the world" --question "Which country's flag is this?"
@@ -17,7 +17,21 @@ C = {  # approximate official colors
     "red": "#CE1126", "white": "#FFFFFF", "blue": "#002395", "navy": "#00247D", "green": "#009246",
     "darkgreen": "#006A4E", "yellow": "#FCD116", "gold": "#FFCE00", "black": "#000000", "orange": "#FF883E",
     "lightblue": "#4AADD6", "sky": "#0072CE", "maroon": "#9E3039", "dred": "#DD0000", "rblue": "#002B7F",
+    "armorange": "#F2A800", "armblue": "#0033A0", "luxblue": "#00A1DE", "bolgreen": "#007934", "mauyellow": "#FFD500",
+    "botblue": "#75AADB", "senyellow": "#FDEF42", "vnred": "#DA251D", "somblue": "#4189DD", "jamgold": "#FED100",
+    "aqua": "#00778B", "chblue": "#0039A6", "cuba": "#002A8F", "turred": "#E30A17", "kwgreen": "#007A3D",
 }
+
+
+def star(d, cx, cy, r, color, points=5, inner=0.382):
+    """Regular star centred at (cx, cy) with outer radius r, one point up."""
+    import math
+    pts = []
+    for i in range(points * 2):
+        rad = r if i % 2 == 0 else r * inner
+        a = -math.pi / 2 + i * math.pi / points
+        pts.append((cx + rad * math.cos(a), cy + rad * math.sin(a)))
+    d.polygon(pts, fill=color)
 
 
 def vertical(*colors):
@@ -51,6 +65,76 @@ def nordic(field, cross, border=None):
 def disc(field, color, cx=W // 2, r=60, base=None):
     img = base or Image.new("RGB", (W, H), C[field]); d = ImageDraw.Draw(img)
     d.ellipse([cx - r, H // 2 - r, cx + r, H // 2 + r], fill=C[color])
+    return img
+
+
+def with_star(img, cx, cy, r, color):
+    star(ImageDraw.Draw(img), cx, cy, r, C[color])
+    return img
+
+
+def botswana():
+    img = Image.new("RGB", (W, H), C["botblue"]); d = ImageDraw.Draw(img)
+    d.rectangle([0, H * 0.375, W, H * 0.625], fill=C["white"]); d.rectangle([0, H * 0.42, W, H * 0.58], fill=C["black"])
+    return img
+
+
+def georgia():
+    img = Image.new("RGB", (W, H), C["white"]); d = ImageDraw.Draw(img); t = 30
+    d.rectangle([W / 2 - t / 2, 0, W / 2 + t / 2, H], fill=C["red"]); d.rectangle([0, H / 2 - t / 2, W, H / 2 + t / 2], fill=C["red"])
+    for cx, cy in [(W / 4, H / 4), (3 * W / 4, H / 4), (W / 4, 3 * H / 4), (3 * W / 4, 3 * H / 4)]:
+        d.rectangle([cx - 4, cy - 16, cx + 4, cy + 16], fill=C["red"]); d.rectangle([cx - 16, cy - 4, cx + 16, cy + 4], fill=C["red"])
+    return img
+
+
+def panama():
+    img = Image.new("RGB", (W, H), C["white"]); d = ImageDraw.Draw(img)
+    d.rectangle([W / 2, 0, W, H / 2], fill=C["red"]); d.rectangle([0, H / 2, W / 2, H], fill=C["rblue"])
+    star(d, W / 4, H / 4, 30, C["rblue"]); star(d, 3 * W / 4, 3 * H / 4, 30, C["red"])
+    return img
+
+
+def jamaica():
+    img = Image.new("RGB", (W, H), C["bolgreen"]); d = ImageDraw.Draw(img)
+    d.polygon([(0, 0), (W / 2, H / 2), (0, H)], fill=C["black"]); d.polygon([(W, 0), (W / 2, H / 2), (W, H)], fill=C["black"])
+    d.line([(0, 0), (W, H)], fill=C["jamgold"], width=26); d.line([(0, H), (W, 0)], fill=C["jamgold"], width=26)
+    return img
+
+
+def kuwait():
+    img = horizontal("kwgreen", "white", "red"); d = ImageDraw.Draw(img)
+    d.polygon([(0, 0), (W * 0.25, H / 3), (W * 0.25, 2 * H / 3), (0, H)], fill=C["black"])
+    return img
+
+
+def uae():
+    img = horizontal("kwgreen", "white", "black"); d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W * 0.25, H], fill=C["red"])
+    return img
+
+
+def turkey():
+    img = Image.new("RGB", (W, H), C["turred"]); d = ImageDraw.Draw(img)
+    d.ellipse([60, 50, 160, 150], fill=C["white"]); d.ellipse([85, 60, 165, 140], fill=C["turred"])
+    star(d, 182, 100, 25, C["white"])
+    return img
+
+
+def chile():
+    img = horizontal("white", "red"); d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, H / 2, H / 2], fill=C["chblue"]); star(d, H / 4, H / 4, 24, C["white"])
+    return img
+
+
+def bahamas():
+    img = horizontal("aqua", "jamgold", "aqua"); d = ImageDraw.Draw(img)
+    d.polygon([(0, 0), (W * 0.42, H / 2), (0, H)], fill=C["black"])
+    return img
+
+
+def cuba():
+    img = horizontal("cuba", "white", "cuba", "white", "cuba"); d = ImageDraw.Draw(img)
+    d.polygon([(0, 0), (W * 0.43, H / 2), (0, H)], fill=C["red"]); star(d, W * 0.15, H / 2, 26, C["white"])
     return img
 
 
@@ -118,6 +202,27 @@ FLAGS = {
     "Thailand": lambda: horizontal("red", "white", ("navy", 2), "white", "red"),
     "Benin": benin,
     "Czechia (Czech Republic)": czechia,
+    # second batch (20)
+    "Luxembourg": lambda: horizontal("red", "white", "luxblue"),
+    "Armenia": lambda: horizontal("red", "armblue", "armorange"),
+    "Bolivia": lambda: horizontal("red", "yellow", "bolgreen"),
+    "Mauritius": lambda: horizontal("red", "armblue", "mauyellow", "bolgreen"),
+    "Botswana": botswana,
+    "Senegal": lambda: with_star(vertical("bolgreen", "senyellow", "red"), W / 2, H / 2, 26, "bolgreen"),
+    "Cameroon": lambda: with_star(vertical("bolgreen", "red", "senyellow"), W / 2, H / 2, 26, "senyellow"),
+    "Vietnam": lambda: with_star(Image.new("RGB", (W, H), C["vnred"]), W / 2, H / 2, 60, "yellow"),
+    "Somalia": lambda: with_star(Image.new("RGB", (W, H), C["somblue"]), W / 2, H / 2, 50, "white"),
+    "Burkina Faso": lambda: with_star(horizontal("red", "bolgreen"), W / 2, H / 2, 36, "senyellow"),
+    "Ghana": lambda: with_star(horizontal("red", "senyellow", "bolgreen"), W / 2, H / 2, 32, "black"),
+    "Georgia": georgia,
+    "Panama": panama,
+    "Jamaica": jamaica,
+    "Kuwait": kuwait,
+    "United Arab Emirates (UAE)": uae,
+    "Turkey (Türkiye)": turkey,
+    "Chile": chile,
+    "Bahamas": bahamas,
+    "Cuba": cuba,
 }
 
 
