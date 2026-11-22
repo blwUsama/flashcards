@@ -70,3 +70,19 @@ python3 scripts/import_wikimedia.py grammy-album --parent "Celebrities"
 
 Images come from Wikimedia Commons with author/license stored as the card's image credit
 (shown in the quiz). Cached in `media/wikimedia/` (not in git). Safe to re-run.
+
+## Online matches on your local network
+
+Play an online match from two devices on the same Wi-Fi (phone, laptop, ...):
+
+```
+cd api && dotnet run          # API stays on localhost
+cd web && npm run start:lan   # web app reachable from other devices on port 4200
+```
+
+1. Find this computer's address on the network, e.g. `ip -4 addr` (Linux) or `ipconfig` (Windows) → `192.168.1.23`.
+2. On the other device open `http://192.168.1.23:4200/online`. If it doesn't load, allow port 4200 in the firewall.
+3. One player hosts (category, number of cards) and shares the 6-letter code; the other joins with it.
+
+Only the web dev server is opened to the network; it forwards API and match traffic to the API on this computer.
+There are no logins, so don't expose it to the internet as-is.

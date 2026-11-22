@@ -66,23 +66,23 @@ in study mode the turn player's rating updates the card's schedule (per-player s
 
 Already covered: 2-player guessing + scoreboard (46), turns decided from the players (46).
 
-## Phase 10 — Online real-time matches
+## Phase 10 — Online real-time matches ✅
 
 Two devices, one match: a 6-letter code to join, live card / turn / scoreboard on both screens.
 
-60. `docs: Phase 10 plan` — this section
-61. `API: answer canonicalization + matcher + tests` — NFKC, accents, number words (EN/RO), ordinals,
+60. `docs: Phase 10 plan` ✅ — this section
+61. `API: answer canonicalization + matcher + tests` ✅ — NFKC, accents, number words (EN/RO), ordinals,
     leading articles, light lemmatization (plurals, Romanian articles), word order, typos, alternatives
-61b. `API: POST /api/cards/{id}/check` — judge a guess on the server, returns right/wrong and why
-61c. `web: quiz checks answers on the server` — one matcher for every mode (the TypeScript copy goes)
-62. `API: SignalR match hub` — real-time endpoint `/hubs/match`, proxied with WebSockets in dev
-63. `API: match rooms` — create (code), join, leave, live lobby state; kept in memory
-64. `API: match play` — server deals the cards, only the turn player answers, server checks, reveals to both,
+61b. `API: POST /api/cards/{id}/check` ✅ — judge a guess on the server, returns right/wrong and why
+61c. `web: quiz checks answers on the server` ✅ — one matcher for every mode (the TypeScript copy goes)
+62. `API: SignalR match hub` ✅ — real-time endpoint `/hubs/match`, proxied with WebSockets in dev
+63. `API: match rooms` ✅ — create (code), join, leave, live lobby state; kept in memory
+64. `API: match play` ✅ — server deals the cards, only the turn player answers, server checks, reveals to both,
     records attempts and the game result
-65. `web: SignalR client` — `@microsoft/signalr`, a MatchClient service
-66. `web: online lobby` — create a match (category, number of cards, your player) or join with a code
-67. `web: online match screen` — same card on both screens, turn indicator, live scoreboard, winner
-68. `docs: play on your local network` — run both apps so other devices on the Wi-Fi can join
+65. `web: SignalR client` ✅ — `@microsoft/signalr`, a MatchClient service
+66. `web: online lobby` ✅ — create a match (category, number of cards, your player) or join with a code
+67. `web: online match screen` ✅ — same card on both screens, turn indicator, live scoreboard, winner
+68. `docs: play on your local network` ✅ — run both apps so other devices on the Wi-Fi can join
 
 **Done when:** you and your co-owner can play one match from two devices on the same network.
 
