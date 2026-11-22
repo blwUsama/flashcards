@@ -48,8 +48,10 @@ const RO: Record<string, string> = {
   Good: 'Bine',
   Easy: 'Ușor',
   Next: 'Următorul',
-  'Swipe or use arrow keys: → right · ← wrong · ↑ next':
-    'Glisează sau folosește săgețile: → corect · ← greșit · ↑ următorul',
+  'Swipe or keys: → right · ← wrong · ↑ or Enter next':
+    'Glisează sau taste: → corect · ← greșit · ↑ sau Enter următorul',
+  'Keys: Enter check · ↓ show answer · ↑ answer box · Esc leave box':
+    'Taste: Enter verifică · ↓ arată răspunsul · ↑ caseta de răspuns · Esc ieși din casetă',
   'Card {n} of {total}': 'Cardul {n} din {total}',
   '{n} right so far': '{n} corecte până acum',
   "{name}'s turn": 'Rândul lui {name}',

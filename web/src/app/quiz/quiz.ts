@@ -392,13 +392,46 @@ export class Quiz {
     else if (-y >= threshold) this.swipe('up');
   }
 
+  /**
+   * Keyboard play, all around the arrow keys:
+   *   before the answer: ↑ focus the answer box, ↓ show answer, Enter (in the box) check, Esc leave the box
+   *   after the answer:  → right, ← wrong, ↑ or Enter next (keeping the verdict)
+   */
   protected onKey(event: KeyboardEvent) {
     const target = event.target as HTMLElement | null;
+    const input = this.guessInput()?.nativeElement;
+    if (input && target === input) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.giveUp();
+      } else if (event.key === 'Escape') {
+        input.blur();
+      }
+      return;
+    }
+    if (
+      target &&
+      ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(target.tagName) &&
+      event.key === 'Enter'
+    )
+      return;
     if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-    const direction = ({ ArrowRight: 'right', ArrowLeft: 'left', ArrowUp: 'up' } as const)[
-      event.key as 'ArrowRight' | 'ArrowLeft' | 'ArrowUp'
-    ];
-    if (direction && this.revealed()) {
+    if (!this.current() || this.done()) return;
+
+    if (!this.revealed()) {
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        input?.focus();
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.giveUp();
+      }
+      return;
+    }
+    const direction = (
+      { ArrowRight: 'right', ArrowLeft: 'left', ArrowUp: 'up', Enter: 'up' } as const
+    )[event.key as 'ArrowRight' | 'ArrowLeft' | 'ArrowUp' | 'Enter'];
+    if (direction) {
       event.preventDefault();
       this.swipe(direction);
     }

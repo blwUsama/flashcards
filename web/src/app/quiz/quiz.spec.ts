@@ -501,4 +501,28 @@ describe('Quiz', () => {
     expect(el.textContent).toContain('✓ Right!');
     expect(el.textContent).toContain('(small typo)');
   });
+
+  it('keyboard: ↓ shows the answer, Enter goes to the next card, ↑ focuses the box', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/quiz?mode=practice', Quiz);
+    http.expectOne('/api/players').flush([]);
+    http.expectOne('/api/cards').flush(makeCards(2));
+    await harness.fixture.whenStable();
+    const el = harness.routeNativeElement!;
+    const input = () => el.querySelector('input[name="guess"]') as HTMLInputElement;
+    const press = async (key: string, target: EventTarget = document) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await harness.fixture.whenStable();
+    };
+
+    await press('ArrowDown', input()); // ↓ inside the answer box = show answer
+    expect(el.textContent).toContain('✗ Wrong');
+    await press('Enter'); // next, keeping the verdict
+    expect(el.textContent).toContain('Card 2 of 2');
+    expect(el.textContent).toContain('0 right so far');
+
+    input().blur();
+    await press('ArrowUp'); // focus the box again
+    expect(document.activeElement).toBe(input());
+  });
 });
