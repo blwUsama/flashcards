@@ -1,11 +1,17 @@
 <header class="border-b border-gray-200 bg-white">
-  <nav class="mx-auto flex max-w-2xl items-center gap-6 px-4 py-3">
+  <nav class="mx-auto flex max-w-2xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3">
     <h1 class="text-lg font-bold text-blue-600"><a routerLink="/">Flashcards</a></h1>
     <a
       routerLink="/cards"
       routerLinkActive="font-semibold text-gray-900"
       class="text-gray-600 hover:text-gray-900"
       >{{ 'Cards' | t }}</a
+    >
+    <a
+      routerLink="/tags"
+      routerLinkActive="font-semibold text-gray-900"
+      class="text-gray-600 hover:text-gray-900"
+      >{{ 'Tags' | t }}</a
     >
     <a
       routerLink="/quiz"
