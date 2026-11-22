@@ -30,21 +30,33 @@ public static class MatchDeck
         return Interleave(picked, categoryOf, rng);
     }
 
-    /// <summary>Most cards left first, never the previous card's category when another one is available.</summary>
+    /// <summary>
+    /// Spreads every category evenly: a category with n of the N cards gets n evenly spaced slots (random jitter),
+    /// then same-category neighbours are separated by moving the nearest fitting card forward.
+    /// </summary>
     public static List<T> Interleave<T>(List<T> cards, Func<T, int?> categoryOf, Random rng)
     {
-        var groups = cards.GroupBy(categoryOf).ToDictionary(g => g.Key ?? -1, g => new Stack<T>(g.OrderBy(_ => rng.Next())));
-        var result = new List<T>(cards.Count);
-        int? last = null;
-        while (result.Count < cards.Count)
+        var ordered = cards.GroupBy(categoryOf)
+            .SelectMany(g =>
+            {
+                var list = g.OrderBy(_ => rng.Next()).ToList();
+                return list.Select((card, i) => (card, key: (i + rng.NextDouble()) / list.Count));
+            })
+            .OrderBy(x => x.key)
+            .Select(x => x.card)
+            .ToList();
+
+        for (var i = 1; i < ordered.Count; i++)
         {
-            var candidates = groups.Where(g => g.Value.Count > 0)
-                .OrderByDescending(g => g.Value.Count).ThenBy(_ => rng.Next()).ToList();
-            var choice = candidates.FirstOrDefault(g => g.Key != last);
-            if (choice.Value is null) choice = candidates[0];
-            result.Add(choice.Value.Pop());
-            last = choice.Key;
+            var before = categoryOf(ordered[i - 1]);
+            if (categoryOf(ordered[i]) != before) continue;
+            var current = categoryOf(ordered[i]);
+            var j = ordered.FindIndex(i + 1, c => categoryOf(c) != before && categoryOf(c) != current);
+            if (j < 0) continue;
+            var moved = ordered[j];
+            ordered.RemoveAt(j);
+            ordered.Insert(i, moved);
         }
-        return result;
+        return ordered;
     }
 }

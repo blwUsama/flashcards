@@ -48,3 +48,23 @@ public class MatchDeckTests
         Assert.Equal(FiveDecks.Count, dealt.Select(c => c.Id).Distinct().Count());
     }
 }
+
+public class MatchDeckSpreadTests
+{
+    private record C(int Id, int? Cat);
+
+    [Fact]
+    public void Small_categories_appear_early_not_only_at_the_end()
+    {
+        var cards = new List<C>();
+        void Add(int cat, int count, int start) => cards.AddRange(Enumerable.Range(start, count).Select(i => new C(i, cat)));
+        Add(1, 40, 1); Add(2, 33, 100); Add(3, 30, 200); Add(4, 12, 300); Add(5, 10, 400);
+        var firsts = new List<int>();
+        for (var run = 0; run < 200; run++)
+        {
+            var dealt = MatchDeck.Deal(cards, c => c.Cat, null);
+            firsts.Add(dealt.FindIndex(c => c.Cat == 5));
+        }
+        Assert.True(firsts.Average() < 15, $"first small-category card at {firsts.Average():F1} on average");
+    }
+}
