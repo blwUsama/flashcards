@@ -10,6 +10,7 @@ const RO: Record<string, string> = {
   Practice: 'Exersare',
   Players: 'Jucători',
   Stats: 'Statistici',
+  Online: 'Online',
   'cards due for review': 'carduri de repetat',
   'card due for review': 'card de repetat',
   'Study all': 'Studiază tot',

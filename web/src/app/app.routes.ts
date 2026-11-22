@@ -4,6 +4,7 @@ import { Home } from './home/home';
 import { Quiz } from './quiz/quiz';
 import { PlayersPage } from './players/players-page';
 import { StatsPage } from './stats/stats-page';
+import { OnlinePage } from './online/online-page';
 
 export const routes: Routes = [
   { path: '', component: Home },
@@ -11,4 +12,5 @@ export const routes: Routes = [
   { path: 'quiz', component: Quiz },
   { path: 'players', component: PlayersPage },
   { path: 'stats', component: StatsPage },
+  { path: 'online', component: OnlinePage },
 ];
