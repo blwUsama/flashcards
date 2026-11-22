@@ -36,6 +36,7 @@ app.MapCardEndpoints();
 app.MapQuizEndpoints();
 app.MapImageEndpoints();
 app.MapCategoryEndpoints();
+app.MapTagEndpoints();
 app.MapPlayerEndpoints();
 app.MapAttemptEndpoints();
 app.MapGameEndpoints();
