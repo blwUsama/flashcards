@@ -18,6 +18,8 @@ Images are cached under media/wikimedia/<preset>/ (not in git). Re-running skips
 
 Usage (API running):
     python3 scripts/import_wikimedia.py us-presidents --parent "People in history" [--limit 40]
+
+The preset's name is the cards' main tag; --parent puts it under a broader tag (repeatable).
 """
 import argparse
 import html
@@ -25,11 +27,12 @@ import json
 import re
 import sys
 import time
-import uuid
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
+
+from flashcards_api import Api
 
 # Wikimedia asks automated clients for a contact; set FLASHCARDS_CONTACT yourself (e.g. a URL or email) to add one.
 _CONTACT = __import__("os").environ.get("FLASHCARDS_CONTACT", "").strip()
@@ -70,16 +73,6 @@ def get_json(url, params=None, retries=3):
                 sys.exit(f"Wikimedia is rate-limiting this client: try again in about {round(wait / 60)} minutes.")
             print(f"  (rate limited by Wikimedia, waiting {wait}s...)")
             time.sleep(wait)
-
-
-def api_call(method, url, body=None, content_type="application/json"):
-    data = json.dumps(body).encode() if isinstance(body, (dict, list)) else body
-    req = Request(url, data=data, method=method, headers={"Content-Type": content_type} if body is not None else {})
-    try:
-        with urlopen(req) as res:
-            return json.loads(res.read() or "null")
-    except HTTPError as e:
-        sys.exit(f"{method} {url} failed ({e.code}): {e.read().decode(errors='replace')}")
 
 
 def query_people(selector, limit):
@@ -128,39 +121,21 @@ def download(url, path: Path):
     return path
 
 
-def upload(api, path: Path):
-    boundary = uuid.uuid4().hex
-    ext = path.suffix.lower()
-    ctype = {".png": "image/png", ".gif": "image/gif", ".webp": "image/webp"}.get(ext, "image/jpeg")
-    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{path.name}\"\r\n"
-            f"Content-Type: {ctype}\r\n\r\n").encode() + path.read_bytes() + f"\r\n--{boundary}--\r\n".encode()
-    return api_call("POST", f"{api}/api/images", body, f"multipart/form-data; boundary={boundary}")["path"]
-
-
-def ensure_category(api, name, parent_id):
-    for c in api_call("GET", f"{api}/api/categories"):
-        if c["name"].lower() == name.lower() and c["parentId"] == parent_id:
-            return c
-    print(f"Created category: {name}")
-    return api_call("POST", f"{api}/api/categories", {"name": name, "parentId": parent_id})
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("preset", choices=sorted(PRESETS))
-    parser.add_argument("--parent", help="nest the category under this top-level category (created if missing)")
+    parser.add_argument("--parent", action="append", default=[], help="put the tag under this tag (created if missing)")
     parser.add_argument("--limit", type=int, default=40)
     parser.add_argument("--api", default="http://localhost:5072")
     args = parser.parse_args()
-    api = args.api.rstrip("/")
-    category_name, selector = PRESETS[args.preset]
+    api = Api(args.api)
+    tag_name, selector = PRESETS[args.preset]
 
     people = query_people(selector, max(1, min(args.limit, 100)))
     print(f"{len(people)} people with portraits found on Wikidata.")
 
-    parent_id = ensure_category(api, args.parent, None)["id"] if args.parent else None
-    category = ensure_category(api, category_name, parent_id)
-    existing = {c["answer"].lower() for c in api_call("GET", f"{api}/api/cards?categoryId={category['id']}")}
+    api.ensure_tag(tag_name, args.parent)
+    existing = {c["answer"].lower() for c in api.cards([tag_name])}
     cache = Path("media/wikimedia") / args.preset
     cache.mkdir(parents=True, exist_ok=True)
 
@@ -176,13 +151,13 @@ def main():
         except Exception as e:  # one bad file shouldn't stop the import
             print(f"  ! {name}: {e}")
             continue
-        image = upload(api, path)
-        api_call("POST", f"{api}/api/cards", {"question": "Who is this?", "answer": name, "imagePath": image,
-                                             "imageCredit": credit, "categoryId": category["id"]})
+        image = api.upload(path.read_bytes(), path.name)
+        api.create_card({"question": "Who is this?", "answer": name, "imagePath": image,
+                         "imageCredit": credit, "tags": [tag_name]})
         print(f"  + {name}")
         added += 1
         time.sleep(0.3)  # be polite to Wikimedia
-    print(f"{category['name']}: {added} added.")
+    print(f"{tag_name}: {added} added.")
 
 
 if __name__ == "__main__":

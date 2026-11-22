@@ -1,74 +1,79 @@
 #!/usr/bin/env python3
 """
-Import a JSON deck of text cards.
+Import a JSON deck of cards.
 
 Deck format (decks/*.json):
     {
-      "category": "FSLogix",
-      "parent": "IT administration",          # optional: nest under this category (created if missing)
+      "tag": "Capitals",                     # main tag of every card ("category" works too, from older decks)
+      "parents": ["Geography"],              # optional: put the main tag under these ("parent": "..." works too)
+      "tags": ["Quiz night"],                # optional: extra tags on every card
+      "links": {"Europe": ["Geography"]},    # optional: more tag links (tag -> its parents)
       "cards": [
-        { "question": "...", "answer": "..." },
+        { "question": "...", "answer": "...",
+          "tags": ["Europe"],                # optional, per card
+          "notes": ["..."], "infoUrl": "https://...",    # optional
+          "image": "../media/flags/France/flag.png",     # optional: a local image, relative to the deck file
+          "imageCredit": "Author, license" },            # optional
         ...
       ]
     }
 
-Answers can list alternatives with "/" or "(...)" — the quiz accepts any of them.
-Re-running is safe: cards with the same question already in the category are skipped.
+Tags are created as needed. Answers can list alternatives with "/" or "(...)" — the quiz accepts any of them.
+Re-running is safe: cards with the same question and answer already under the main tag are skipped.
 
 Usage (API running):
-    python3 scripts/import_deck.py decks/fslogix.json [--api http://localhost:5072]
+    python3 scripts/import_deck.py decks/capitals.json [--api http://localhost:5072]
 """
 import argparse
 import json
 import sys
 from pathlib import Path
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
-
-def call(method, url, body=None):
-    data = json.dumps(body).encode() if body is not None else None
-    headers = {"Content-Type": "application/json"} if body is not None else {}
-    try:
-        with urlopen(Request(url, data=data, method=method, headers=headers)) as res:
-            return json.loads(res.read() or "null")
-    except HTTPError as e:
-        sys.exit(f"{method} {url} failed ({e.code}): {e.read().decode(errors='replace')}")
-
-
-def ensure_category(api, name, parent_id):
-    for c in call("GET", f"{api}/api/categories"):
-        if c["name"].lower() == name.lower() and c["parentId"] == parent_id:
-            return c
-    created = call("POST", f"{api}/api/categories", {"name": name, "parentId": parent_id})
-    print(f"Created category: {name}")
-    return created
+from flashcards_api import Api
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("deck", type=Path)
+    parser.add_argument("deck", type=Path, nargs="+")
     parser.add_argument("--api", default="http://localhost:5072")
     args = parser.parse_args()
-    api = args.api.rstrip("/")
+    api = Api(args.api)
+    for path in args.deck:
+        import_deck(api, path)
 
-    deck = json.loads(args.deck.read_text(encoding="utf-8"))
+
+def import_deck(api, path):
+    deck = json.loads(path.read_text(encoding="utf-8"))
+    main_tag = deck.get("tag") or deck.get("category")
     cards = deck.get("cards") or []
-    if not deck.get("category") or not all(c.get("question") and c.get("answer") for c in cards):
-        sys.exit("Deck needs a \"category\" and cards with \"question\" and \"answer\".")
+    if not main_tag or not all(c.get("question") and c.get("answer") for c in cards):
+        sys.exit(f"{path}: a deck needs a \"tag\" and cards with \"question\" and \"answer\".")
+    missing = [c["image"] for c in cards if c.get("image") and not (path.parent / c["image"]).is_file()]
+    if missing:
+        sys.exit(f"{path}: images not found (paths are relative to the deck file): {', '.join(missing)}")
 
-    parent_id = ensure_category(api, deck["parent"], None)["id"] if deck.get("parent") else None
-    category = ensure_category(api, deck["category"], parent_id)
-    existing = {c["question"].strip().lower() for c in call("GET", f"{api}/api/cards?categoryId={category['id']}")}
+    parents = deck.get("parents") or ([deck["parent"]] if deck.get("parent") else [])
+    api.ensure_tag(main_tag, parents)
+    api.link_tags(deck.get("links"))
+    key = lambda c: (c["question"].strip().lower(), c["answer"].strip().lower())
+    existing = {key(c) for c in api.cards([main_tag])}
 
     added = 0
     for card in cards:
-        if card["question"].strip().lower() in existing:
+        if key(card) in existing:
             continue
-        call("POST", f"{api}/api/cards",
-             {"question": card["question"], "answer": card["answer"], "categoryId": category["id"]})
+        tags = [main_tag] + [t for t in deck.get("tags", []) + card.get("tags", []) if t.lower() != main_tag.lower()]
+        image = None
+        if card.get("image"):
+            file = path.parent / card["image"]
+            image = api.upload(file.read_bytes(), file.name)
+        api.create_card({
+            "question": card["question"], "answer": card["answer"], "tags": tags,
+            "notes": card.get("notes", []), "infoUrl": card.get("infoUrl"),
+            "imagePath": image, "imageCredit": card.get("imageCredit"),
+        })
         added += 1
-    print(f"{category['name']}: {added} added, {len(cards) - added} already there.")
+    print(f"{main_tag}: {added} added, {len(cards) - added} already there.")
 
 
 if __name__ == "__main__":

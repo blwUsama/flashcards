@@ -5,7 +5,8 @@ Import well-known people from a list of Wikipedia page titles as "Who is this?" 
 For each title: the page's lead image via Wikipedia's page-summary API, kept only if the file is on Wikimedia
 Commons with a license (so it's freely reusable) — author and license go in the card's image credit. The card also
 gets the Wikipedia link and the page's one-line description (Wikidata, public domain) as a note.
-Skips people already in the category; stops at --limit cards.
+Cards get <tag> as their main tag (--parent puts it under a broader tag, repeatable). Skips people already under
+the tag; stops at --limit cards.
 
 Usage (API running):
     python3 scripts/import_wikipedia_people.py decks/famous-people.txt "Celebrities" --parent "People in history" --limit 40
@@ -16,11 +17,12 @@ import json
 import re
 import sys
 import time
-import uuid
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
+
+from flashcards_api import Api
 
 # Wikimedia asks automated clients for a contact; set FLASHCARDS_CONTACT yourself (e.g. a URL or email) to add one.
 _CONTACT = __import__("os").environ.get("FLASHCARDS_CONTACT", "").strip()
@@ -49,13 +51,6 @@ def fetch(url, accept="application/json"):
 
 def get_json(url):
     return json.loads(fetch(url))
-
-
-def api(method, url, body=None, content_type="application/json"):
-    data = json.dumps(body).encode() if isinstance(body, (dict, list)) else body
-    req = Request(url, data=data, method=method, headers={"Content-Type": content_type} if body is not None else {})
-    with urlopen(req) as res:
-        return json.loads(res.read() or "null")
 
 
 def summary(title):
@@ -88,36 +83,19 @@ def commons_file(image_url):
     return info.get("thumburl") or info["url"], f"Photo: {author[:120]}, {license_name}, via Wikimedia Commons ({info['descriptionshorturl']})"
 
 
-def upload(api_base, data: bytes, filename: str):
-    boundary = uuid.uuid4().hex
-    ctype = "image/png" if filename.lower().endswith(".png") else "image/jpeg"
-    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{filename}\"\r\n"
-            f"Content-Type: {ctype}\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
-    return api("POST", f"{api_base}/api/images", body, f"multipart/form-data; boundary={boundary}")["path"]
-
-
-def ensure_category(api_base, name, parent_id):
-    for c in api("GET", f"{api_base}/api/categories"):
-        if c["name"].lower() == name.lower() and c["parentId"] == parent_id:
-            return c
-    print(f"Created category: {name}")
-    return api("POST", f"{api_base}/api/categories", {"name": name, "parentId": parent_id})
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("names", type=Path)
-    parser.add_argument("category")
-    parser.add_argument("--parent")
+    parser.add_argument("tag", help="main tag of every card")
+    parser.add_argument("--parent", action="append", default=[], help="put the tag under this tag")
     parser.add_argument("--limit", type=int, default=40)
     parser.add_argument("--api", default="http://localhost:5072")
     args = parser.parse_args()
-    base = args.api.rstrip("/")
+    client = Api(args.api)
 
     titles = [l.strip() for l in args.names.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
-    parent_id = ensure_category(base, args.parent, None)["id"] if args.parent else None
-    category = ensure_category(base, args.category, parent_id)
-    existing = {c["answer"].lower() for c in api("GET", f"{base}/api/cards?categoryId={category['id']}")}
+    client.ensure_tag(args.tag, args.parent)
+    existing = {c["answer"].lower() for c in client.cards([args.tag])}
 
     added, skipped = 0, []
     for title in titles:
@@ -141,17 +119,17 @@ def main():
         except RateLimited as e:
             print(e)
             break
-        path = upload(base, data, re.sub(r"[^\w.-]", "_", title) + (".png" if thumb.lower().endswith(".png") else ".jpg"))
+        path = client.upload(data, re.sub(r"[^\w.-]", "_", title) + (".png" if thumb.lower().endswith(".png") else ".jpg"))
         desc = s.get("description")
-        api("POST", f"{base}/api/cards", {
+        client.create_card({
             "question": "Who is this?", "answer": title, "imagePath": path, "imageCredit": credit,
-            "categoryId": category["id"], "infoUrl": s["content_urls"]["desktop"]["page"],
+            "tags": [args.tag], "infoUrl": s["content_urls"]["desktop"]["page"],
             "notes": [desc[0].upper() + desc[1:]] if desc else [],
         })
         added += 1
         print(f"  + {title}")
         time.sleep(0.3)
-    print(f"{category['name']}: {added} added. No free photo for: {', '.join(skipped) or 'none'}")
+    print(f"{args.tag}: {added} added. No free photo for: {', '.join(skipped) or 'none'}")
 
 
 if __name__ == "__main__":

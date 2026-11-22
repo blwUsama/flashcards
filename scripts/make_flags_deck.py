@@ -3,7 +3,7 @@
 Draw 60 national flags (simple stripe/cross/disc designs) as PNGs, ready for import_folder.py.
 
     python3 scripts/make_flags_deck.py media/flags
-    python3 scripts/import_folder.py media/flags "Flags of the world" --question "Which country's flag is this?"
+    python3 scripts/import_folder.py media/flags "Flags of the world" --parent Geography --question "Which country's flag is this?"
 
 Images are generated locally (no downloads). Colors are close approximations of the official ones.
 """

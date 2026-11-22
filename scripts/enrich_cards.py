@@ -87,11 +87,11 @@ def wiki(title):
     return result
 
 
-def plan_for(card, category, parent):
-    group = parent or category
+def plan_for(card, under):
+    """under: the names of the card's tags and every tag above them."""
     answer = card["answer"]
     notes = []
-    if category == "Flags of the world":
+    if "Flags of the world" in under or "Flags" in under:
         found = wiki(TITLES.get(answer, answer))
         if not found:
             return None
@@ -101,15 +101,15 @@ def plan_for(card, category, parent):
         if desc:
             notes.append(desc[0].upper() + desc[1:])
         return url, notes
-    if group == "People in history":
+    if "People in history" in under or "Famous people" in under:
         found = wiki(TITLES.get(answer, answer))
         if not found:
             return None
         url, desc = found
         return url, [desc[0].upper() + desc[1:]] if desc else []
-    if category == "FSLogix":
+    if "FSLogix" in under:
         return FSLOGIX_DOCS, []
-    if category == "Windows storage":
+    if "Windows storage" in under:
         for word, title in IT_TOPICS:
             if word.lower() in answer.lower():
                 found = wiki(title)
@@ -124,26 +124,37 @@ def main():
     args = parser.parse_args()
     api = args.api.rstrip("/")
 
-    cats = {c["id"]: c for c in http_json(f"{api}/api/categories")}
+    tags = http_json(f"{api}/api/tags")
+    by_id = {t["id"]: t for t in tags}
+    by_name = {t["name"].lower(): t for t in tags}
+
+    def above(name):
+        """The tag and every tag above it (through all parents)."""
+        seen, todo = set(), [by_name.get(name.lower())]
+        while todo:
+            t = todo.pop()
+            if t and t["name"] not in seen:
+                seen.add(t["name"])
+                todo += [by_id.get(p) for p in t["parentIds"]]
+        return seen
+
     cards = http_json(f"{api}/api/cards")
     changed = skipped = missing = 0
     for card in cards:
-        cat = cats.get(card["categoryId"])
-        if not cat:
+        if not card.get("tags"):
             continue
-        parent = cats[cat["parentId"]]["name"] if cat.get("parentId") in cats else None
+        under = set().union(*(above(t) for t in card["tags"]))
         has_link, has_notes = bool(card.get("infoUrl")), bool(card.get("notes"))
         if has_link and has_notes:
             skipped += 1
             continue
-        plan = plan_for(card, cat["name"], parent)
+        plan = plan_for(card, under)
         if plan is None:
             missing += 1
             continue
         url, notes = plan
         update = {
             "question": card["question"], "answer": card["answer"], "imagePath": card["imagePath"],
-            "categoryId": card["categoryId"],
             "infoUrl": card.get("infoUrl") or url,
             "notes": card.get("notes") if has_notes else notes,
         }
