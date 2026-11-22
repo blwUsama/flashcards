@@ -52,3 +52,14 @@ python3 scripts/import_deck.py decks/<deck>.json
 
 Format: `{ "category": "...", "parent": "optional parent", "cards": [{ "question": "...", "answer": "..." }] }`.
 See `decks/example.json`. Safe to re-run.
+
+## Import portraits from Wikimedia (curated presets)
+
+```
+python3 scripts/import_wikimedia.py us-presidents --parent "People in history"
+python3 scripts/import_wikimedia.py nobel-physics --parent "People in history"
+python3 scripts/import_wikimedia.py famous-romanians --parent "People in history"
+```
+
+Images come from Wikimedia Commons with author/license stored as the card's image credit
+(shown in the quiz). Cached in `media/wikimedia/` (not in git). Safe to re-run.
