@@ -34,5 +34,6 @@ app.MapCategoryEndpoints();
 app.MapPlayerEndpoints();
 app.MapAttemptEndpoints();
 app.MapGameEndpoints();
+app.MapStatsEndpoints();
 
 app.Run();
