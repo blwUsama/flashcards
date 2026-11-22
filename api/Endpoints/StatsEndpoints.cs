@@ -4,13 +4,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Flashcards.Api.Endpoints;
 
 public record DayStat(DateOnly Date, int Answered, int Correct);
-public record CategoryStat(int? CategoryId, string Name, int Answered, int Correct);
+/// <summary>Answers on cards with this tag (a card with several tags counts for each). Name null = untagged cards.</summary>
+public record TagStat(string? Name, int Answered, int Correct);
 public record CardStat(int CardId, string Answer, string? ImagePath, int Answered, int Correct);
 public record GameRecord(int Played, int Won, int Lost, int Tied);
 
 public record PlayerStats(int PlayerId, string Name, int Answered, int Correct, double Accuracy,
     int BestStreak, int CurrentStreak, DateTime? LastPlayed, List<DayStat> Last7Days,
-    List<CategoryStat> ByCategory, List<CardStat> HardestCards, GameRecord Games);
+    List<TagStat> ByTag, List<CardStat> HardestCards, GameRecord Games);
 
 public record HeadToHead(int PlayerA, int PlayerB, int Games, int AWins, int BWins, int Ties);
 
@@ -25,8 +26,7 @@ public static class StatsEndpoints
 
             // Few attempts per player: load them and compute in memory (simple, easy to follow).
             var attempts = await db.Attempts.Where(a => a.PlayerId == id).OrderBy(a => a.AnsweredAt).ToListAsync();
-            var cards = await db.Cards.AsNoTracking().ToDictionaryAsync(c => c.Id);
-            var categories = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);
+            var cards = await db.CardsWithTags().AsNoTracking().ToDictionaryAsync(c => c.Id);
 
             int best = 0, run = 0;
             foreach (var a in attempts) { run = a.Correct ? run + 1 : 0; best = Math.Max(best, run); }
@@ -38,12 +38,14 @@ public static class StatsEndpoints
                 return new DayStat(day, onDay.Count, onDay.Count(a => a.Correct));
             }).ToList();
 
-            var byCategory = attempts
-                .GroupBy(a => cards.GetValueOrDefault(a.CardId)?.CategoryId)
-                .Select(g => new CategoryStat(g.Key,
-                    g.Key is { } cid ? categories.GetValueOrDefault(cid, "?") : "Uncategorized",
-                    g.Count(), g.Count(a => a.Correct)))
-                .OrderByDescending(c => c.Answered).ToList();
+            // One row per tag the answered cards carry (their own tags, not the ones above them).
+            var byTag = attempts
+                .SelectMany(a => cards.GetValueOrDefault(a.CardId)?.Tags is { Count: > 0 } tags
+                    ? tags.Select(tag => (Tag: (string?)tag, a.Correct))
+                    : [(Tag: (string?)null, a.Correct)])
+                .GroupBy(x => x.Tag)
+                .Select(g => new TagStat(g.Key, g.Count(), g.Count(x => x.Correct)))
+                .OrderByDescending(t => t.Answered).ThenBy(t => t.Name).ToList();
 
             var hardest = attempts.GroupBy(a => a.CardId)
                 .Where(g => g.Any(a => !a.Correct) && cards.ContainsKey(g.Key))
@@ -59,7 +61,7 @@ public static class StatsEndpoints
             var correct = attempts.Count(a => a.Correct);
             return Results.Ok(new PlayerStats(id, player.Name, attempts.Count, correct,
                 attempts.Count == 0 ? 0 : Math.Round(100.0 * correct / attempts.Count, 1),
-                best, run, attempts.LastOrDefault()?.AnsweredAt, last7, byCategory, hardest, games));
+                best, run, attempts.LastOrDefault()?.AnsweredAt, last7, byTag, hardest, games));
         });
 
         app.MapGet("/api/players/head-to-head", async (int a, int b, AppDbContext db) =>

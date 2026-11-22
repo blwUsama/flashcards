@@ -26,7 +26,10 @@ describe('StatsPage', () => {
       currentStreak: 1,
       lastPlayed: null,
       last7Days: [{ date: '2026-11-22', answered: 10, correct: 7 }],
-      byCategory: [{ categoryId: 1, name: 'Women in history', answered: 10, correct: 7 }],
+      byTag: [
+        { name: 'Women in history', answered: 10, correct: 7 },
+        { name: null, answered: 2, correct: 1 },
+      ],
       hardestCards: [{ cardId: 3, answer: 'Cleopatra', imagePath: null, answered: 3, correct: 1 }],
       games: { played: 3, won: 2, lost: 1, tied: 0 },
     });
@@ -45,6 +48,7 @@ describe('StatsPage', () => {
     expect(text).toContain('best streak (now 1)');
     expect(text).toContain('2–1');
     expect(text).toContain('Women in history');
+    expect(text).toContain('Untagged');
     expect(text).toContain('Cleopatra');
     expect(text).toContain('2 wrong of 3');
     expect(text).toContain('Petru vs Ana · 3 games');

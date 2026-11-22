@@ -11,7 +11,8 @@ export interface PlayerStats {
   currentStreak: number;
   lastPlayed: string | null;
   last7Days: { date: string; answered: number; correct: number }[];
-  byCategory: { categoryId: number | null; name: string; answered: number; correct: number }[];
+  /** Per tag on the answered cards (a card with several tags counts for each); name null = untagged. */
+  byTag: { name: string | null; answered: number; correct: number }[];
   hardestCards: {
     cardId: number;
     answer: string;
