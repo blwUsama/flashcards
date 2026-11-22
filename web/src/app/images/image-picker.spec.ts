@@ -56,4 +56,53 @@ describe('ImagePicker', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain('File is larger than 10 MB.');
   });
+  /** A paste/drop event carrying these files (the test DOM has no real clipboard). */
+  function transferEvent(type: 'paste' | 'drop', files: File[], types = files.length ? ['Files'] : ['text/plain']) {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    const data = { files, items: [], types };
+    Object.defineProperty(event, type === 'paste' ? 'clipboardData' : 'dataTransfer', { value: data });
+    return event;
+  }
+
+  async function zone() {
+    const fixture = TestBed.createComponent(ImagePicker);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    return { fixture, el, box: el.querySelector('[data-paste-zone]') as HTMLElement };
+  }
+
+  it('uploads an image pasted from the clipboard, naming an unnamed one by its type', async () => {
+    const { fixture, box } = await zone();
+    const screenshot = new File(['png-bytes'], 'image', { type: 'image/png' });
+    const event = transferEvent('paste', [screenshot]);
+    box.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    const req = http.expectOne({ method: 'POST', url: '/api/images' });
+    const sent = (req.request.body as FormData).get('file') as File;
+    expect(sent.name).toBe('pasted.png');
+    expect(sent.type).toBe('image/png');
+    req.flush({ path: '/api/images/p.png' });
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value()).toBe('/api/images/p.png');
+  });
+
+  it('keeps a proper file name and uploads a dropped image', async () => {
+    const { box } = await zone();
+    const photo = new File(['jpg'], 'bird.jpeg', { type: 'image/jpeg' });
+    box.dispatchEvent(transferEvent('drop', [photo]));
+    const req = http.expectOne('/api/images');
+    expect(((req.request.body as FormData).get('file') as File).name).toBe('bird.jpeg');
+  });
+
+  it('explains when the clipboard holds a non-image file; ignores pasted text', async () => {
+    const { fixture, el, box } = await zone();
+    box.dispatchEvent(transferEvent('paste', [new File(['x'], 'notes.pdf', { type: 'application/pdf' })]));
+    await fixture.whenStable();
+    expect(el.textContent).toContain('The clipboard has no image');
+
+    const text = transferEvent('paste', []);
+    box.dispatchEvent(text);
+    expect(text.defaultPrevented).toBe(false);
+    http.expectNone('/api/images');
+  });
 });

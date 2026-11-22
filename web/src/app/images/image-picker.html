@@ -10,13 +10,27 @@
     </button>
   </div>
 } @else {
-  <input
-    type="file"
-    accept="image/png,image/jpeg,image/gif,image/webp"
-    [disabled]="uploading()"
-    (change)="onFileSelected($event)"
-    class="block w-full text-sm text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:font-medium file:text-gray-700 hover:file:bg-gray-200"
-  />
+  <div
+    tabindex="0"
+    role="group"
+    aria-label="Paste or drop an image"
+    data-paste-zone
+    (paste)="onPaste($event)"
+    (dragover)="onDragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="onDrop($event)"
+    class="rounded-md border border-dashed px-3 py-2 text-sm focus:border-blue-500 focus:bg-blue-50 focus:outline-none"
+    [class]="dragging() ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-500'"
+  >
+    <p class="mb-2">Click here and press <kbd class="font-sans font-medium">Ctrl+V</kbd> to paste an image, drop one here, or choose a file:</p>
+    <input
+      type="file"
+      accept="image/png,image/jpeg,image/gif,image/webp"
+      [disabled]="uploading()"
+      (change)="onFileSelected($event)"
+      class="block w-full text-sm text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:font-medium file:text-gray-700 hover:file:bg-gray-200"
+    />
+  </div>
 }
 @if (uploading()) {
   <p class="mt-1 text-sm text-gray-500">Uploading…</p>

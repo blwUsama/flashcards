@@ -25,3 +25,6 @@ make images way bigger to fit the available viewport smartly
 i want to be able to focus textbox, check answer, andshow answer all through keyboards close to left and right for swiping ensureing smooth ux
 
 i think the cards might not be properly shuffled because seeing all categories in either quiz or practrice shows many chained windows and no other (images)
+
+images should be added via clipboard too, not only drag and drop or upload
+
