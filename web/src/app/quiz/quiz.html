@@ -193,6 +193,17 @@
             More info ↗
           </a>
         }
+        @if (card.notes?.length) {
+          <ul class="mx-auto mt-4 max-w-prose space-y-2 text-left">
+            @for (note of card.notes; track $index) {
+              <li
+                class="rounded-md bg-amber-50 px-3 py-2 text-sm whitespace-pre-line text-gray-700"
+              >
+                {{ note }}
+              </li>
+            }
+          </ul>
+        }
 
         @if (practice()) {
           <button

@@ -375,4 +375,14 @@ describe('Quiz', () => {
     expect(link.textContent).toContain('More info');
     expect(link.target).toBe('_blank');
   });
+
+  it('shows the card notes with the answer', async () => {
+    const { el, click } = await render([
+      makeCard({ id: 1, notes: ['Mnemonic: A for apple', 'Line 1\nLine 2'] }),
+    ]);
+    expect(el.textContent).not.toContain('Mnemonic');
+    await click('Show answer');
+    const notes = [...el.querySelectorAll('ul li')].map((li) => li.textContent!.trim());
+    expect(notes).toEqual(['Mnemonic: A for apple', 'Line 1\nLine 2']);
+  });
 });

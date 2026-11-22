@@ -87,6 +87,10 @@ namespace Flashcards.Api.Migrations
                     b.Property<int>("Interval")
                         .HasColumnType("INTEGER");
 
+                    b.PrimitiveCollection<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Question")
                         .IsRequired()
                         .HasColumnType("TEXT");

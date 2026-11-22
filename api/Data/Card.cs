@@ -11,6 +11,8 @@ public class Card
     public string? ImageCredit { get; set; }
     /// <summary>Optional link to learn more (shown with the answer). http(s) only.</summary>
     public string? InfoUrl { get; set; }
+    /// <summary>Extra notes shown with the answer, in order. Any length (e.g. explanations, mnemonics).</summary>
+    public List<string> Notes { get; set; } = [];
     /// <summary>Category the card belongs to; null = uncategorized.</summary>
     public int? CategoryId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

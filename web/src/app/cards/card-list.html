@@ -31,6 +31,11 @@
       class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
     />
   </label>
+  <div>
+    <span class="text-sm font-medium text-gray-700">Notes</span>
+    <span class="text-sm text-gray-500"> — optional, shown with the answer</span>
+    <app-notes-editor class="mt-1" [(notes)]="notes" />
+  </div>
   <label class="block">
     <span class="text-sm font-medium text-gray-700">Category</span>
     <select
@@ -102,6 +107,7 @@
               placeholder="More info link (optional)"
               class="block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
             />
+            <app-notes-editor [(notes)]="editNotes" />
             <div class="flex gap-2">
               <button
                 type="submit"

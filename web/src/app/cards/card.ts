@@ -8,6 +8,8 @@ export interface Card {
   imageCredit?: string | null;
   /** Optional "More info" link shown with the answer. */
   infoUrl?: string | null;
+  /** Extra notes shown with the answer. */
+  notes?: string[];
   categoryId: number | null;
   createdAt: string;
   // Spaced repetition state (managed by the API)
@@ -23,4 +25,5 @@ export interface CardInput {
   imagePath: string | null;
   categoryId: number | null;
   infoUrl: string | null;
+  notes: string[];
 }

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Flashcards.Api.Endpoints;
 
 public record CardInput(string? Question, string? Answer, string? ImagePath = null, int? CategoryId = null,
-    string? ImageCredit = null, string? InfoUrl = null);
+    string? ImageCredit = null, string? InfoUrl = null, List<string>? Notes = null);
 
 public record ReviewInput(Rating? Rating);
 
@@ -39,6 +39,7 @@ public static class CardEndpoints
                 CategoryId = input.CategoryId,
                 ImageCredit = NullIfBlank(input.ImageCredit),
                 InfoUrl = NullIfBlank(input.InfoUrl),
+                Notes = CleanNotes(input.Notes),
             };
             db.Cards.Add(card);
             await db.SaveChangesAsync();
@@ -58,6 +59,7 @@ public static class CardEndpoints
             card.CategoryId = input.CategoryId;
             if (input.ImageCredit is not null) card.ImageCredit = NullIfBlank(input.ImageCredit);
             card.InfoUrl = NullIfBlank(input.InfoUrl);
+            if (input.Notes is not null) card.Notes = CleanNotes(input.Notes); // null = keep existing notes
             await db.SaveChangesAsync();
             return Results.Ok(card);
         });
@@ -110,6 +112,10 @@ public static class CardEndpoints
             errors["categoryId"] = ["Category does not exist."];
         return errors.Count > 0 ? errors : null;
     }
+
+    /// <summary>Trims notes and drops empty ones.</summary>
+    private static List<string> CleanNotes(List<string>? notes) =>
+        notes?.Select(n => n.Trim()).Where(n => n.Length > 0).ToList() ?? [];
 
     private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
