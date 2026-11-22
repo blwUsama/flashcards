@@ -394,7 +394,7 @@ export class Quiz {
 
   /**
    * Keyboard play, all around the arrow keys:
-   *   before the answer: ↑ focus the answer box, ↓ show answer, Enter (in the box) check, Esc leave the box
+   *   before the answer: ↑ focus the answer box, ↓ give up, Enter (in the box) guess, Esc leave the box
    *   after the answer:  → right, ← wrong, ↑ or Enter next (keeping the verdict)
    */
   protected onKey(event: KeyboardEvent) {

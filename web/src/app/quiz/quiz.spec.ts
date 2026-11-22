@@ -61,7 +61,7 @@ describe('Quiz', () => {
     expect(el.textContent).toContain('Q1');
     expect(el.textContent).not.toContain('A1');
 
-    await click('Show answer');
+    await click('Give up');
     expect(el.textContent).toContain('A1');
     for (const label of ['Forgot', 'Hard', 'Good', 'Easy']) expect(el.textContent).toContain(label);
   });
@@ -71,7 +71,7 @@ describe('Quiz', () => {
 
     for (const rating of ['good', 'forgot'] as const) {
       const card = currentCard();
-      await click('Show answer');
+      await click('Give up');
       await click(rating === 'good' ? 'Good' : 'Forgot');
       const req = http.expectOne({ method: 'POST', url: `/api/cards/${card.id}/review` });
       expect(req.request.body).toEqual({ rating });
@@ -90,7 +90,7 @@ describe('Quiz', () => {
 
   it('stays on the card if saving the rating fails', async () => {
     const { fixture, el, click } = await render(makeCards(1));
-    await click('Show answer');
+    await click('Give up');
     await click('Good');
     http
       .expectOne('/api/cards/1/review')
@@ -111,7 +111,7 @@ describe('Quiz', () => {
     ]);
     expect(el.querySelector('img')?.getAttribute('src')).toBe('/api/images/bird.png');
     expect(el.textContent).not.toContain('A1');
-    await click('Show answer');
+    await click('Give up');
     expect(el.textContent).toContain('A1');
   });
 
@@ -149,7 +149,7 @@ describe('Quiz', () => {
 
     expect(el.textContent).toContain('Practice');
     expect(el.textContent).toContain(`Card 1 of ${SESSION_SIZE + 2}`);
-    await click('Show answer');
+    await click('Give up');
     expect(el.textContent).not.toContain('How well did you remember it?');
     await click('Next'); // no review request: http.verify() in afterEach would fail otherwise
     expect(el.textContent).toContain(`Card 2 of ${SESSION_SIZE + 2}`);
@@ -164,7 +164,7 @@ describe('Quiz', () => {
     const { fixture, el, click, currentCard } = await render(makeCards(2));
     for (let i = 0; i < 2; i++) {
       const card = currentCard();
-      await click('Show answer');
+      await click('Give up');
       await click('Good');
       http.expectOne(`/api/cards/${card.id}/review`).flush(card);
       await fixture.whenStable();
@@ -173,9 +173,9 @@ describe('Quiz', () => {
 
     await click('Retake these cards');
     expect(el.textContent).toContain('Card 1 of 2');
-    await click('Show answer');
+    await click('Give up');
     await click('Next'); // unrated: no request (verified in afterEach)
-    await click('Show answer');
+    await click('Give up');
     await click('Next');
     expect(el.textContent).toContain('You got 0 of 2 right.');
   });
@@ -375,7 +375,7 @@ describe('Quiz', () => {
   it('shows a "More info" link with the answer when the card has one', async () => {
     const { el, click } = await render([makeCard({ id: 1, infoUrl: 'https://example.org/a1' })]);
     expect(el.querySelector('a[href="https://example.org/a1"]')).toBeNull();
-    await click('Show answer');
+    await click('Give up');
     const link = el.querySelector('a[href="https://example.org/a1"]') as HTMLAnchorElement;
     expect(link.textContent).toContain('More info');
     expect(link.target).toBe('_blank');
@@ -386,7 +386,7 @@ describe('Quiz', () => {
       makeCard({ id: 1, notes: ['Mnemonic: A for apple', 'Line 1\nLine 2'] }),
     ]);
     expect(el.textContent).not.toContain('Mnemonic');
-    await click('Show answer');
+    await click('Give up');
     const notes = [...el.querySelectorAll('ul li')].map((li) => li.textContent!.trim());
     expect(notes).toEqual(['Mnemonic: A for apple', 'Line 1\nLine 2']);
   });
@@ -403,9 +403,7 @@ describe('Quiz', () => {
       await harness.fixture.whenStable();
     };
     const showAnswer = async () => {
-      [...el.querySelectorAll('button')]
-        .find((b) => b.textContent!.trim() === 'Show answer')!
-        .click();
+      [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Give up')!.click();
       await harness.fixture.whenStable();
     };
 
@@ -422,9 +420,7 @@ describe('Quiz', () => {
 
   it('swipe right in study mode rates the card Good', async () => {
     const { fixture, el } = await render(makeCards(1));
-    [...el.querySelectorAll('button')]
-      .find((b) => b.textContent!.trim() === 'Show answer')!
-      .click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Give up')!.click();
     await fixture.whenStable();
     const card = el.querySelector('.touch-pan-y') as HTMLElement;
     card.dispatchEvent(new PointerEvent('pointerdown', { clientX: 100, clientY: 100 }));
@@ -452,7 +448,7 @@ describe('Quiz', () => {
       [8, 'Ana'],
     ] as const) {
       expect(el.textContent).toContain(`${name}'s turn`);
-      await click('Show answer');
+      await click('Give up');
       await click('Forgot');
       http.expectOne((r) => r.url.endsWith('/review')).flush(makeCard({ id: 1 }));
       await fixture.whenStable();

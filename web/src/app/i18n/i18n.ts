@@ -35,8 +35,8 @@ const RO: Record<string, string> = {
   Question: 'Întrebare',
   Answer: 'Răspuns',
   'Type your answer': 'Scrie răspunsul',
-  Check: 'Verifică',
-  'Show answer': 'Arată răspunsul',
+  'Give up': 'Renunț',
+  Guess: 'Ghicește',
   '✓ Right!': '✓ Corect!',
   '✗ Wrong': '✗ Greșit',
   '— you answered “{typed}”': '— ai răspuns „{typed}”',
@@ -50,8 +50,8 @@ const RO: Record<string, string> = {
   Next: 'Următorul',
   'Swipe or keys: → right · ← wrong · ↑ or Enter next':
     'Glisează sau taste: → corect · ← greșit · ↑ sau Enter următorul',
-  'Keys: Enter check · ↓ show answer · ↑ answer box · Esc leave box':
-    'Taste: Enter verifică · ↓ arată răspunsul · ↑ caseta de răspuns · Esc ieși din casetă',
+  'Keys: Enter guess · ↓ give up · ↑ answer box · Esc leave box':
+    'Taste: Enter ghicește · ↓ renunț · ↑ caseta de răspuns · Esc ieși din casetă',
   'Card {n} of {total}': 'Cardul {n} din {total}',
   '{n} right so far': '{n} corecte până acum',
   "{name}'s turn": 'Rândul lui {name}',
@@ -99,7 +99,7 @@ export class I18n {
   }
 }
 
-/** {{ 'Show answer' | t }} or {{ 'Card {n} of {total}' | t: { n: 1, total: 10 } }} */
+/** {{ 'Give up' | t }} or {{ 'Card {n} of {total}' | t: { n: 1, total: 10 } }} */
 @Pipe({ name: 't', pure: false })
 export class TranslatePipe implements PipeTransform {
   private readonly i18n = inject(I18n);

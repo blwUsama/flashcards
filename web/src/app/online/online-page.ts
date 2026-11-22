@@ -111,7 +111,7 @@ export class OnlinePage implements OnDestroy {
   private readonly focusOnTurn = effect(() => this.guessInput()?.nativeElement.focus());
 
   /**
-   * Keyboard play, same keys as the quiz: Enter checks (in the box), ↓ gives up, ↑ goes to the box,
+   * Keyboard play, same keys as the quiz: Enter guesses (in the box), ↓ gives up, ↑ goes to the box,
    * Esc leaves it; after the reveal Enter or ↑ moves to the next card.
    */
   protected onKey(event: KeyboardEvent) {
