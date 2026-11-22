@@ -54,20 +54,21 @@ so they never change it.
 
 **Done when:** new decks can be added from a file or a preset in one command.
 
-## Phase 9 — From todo.txt
+## Phase 9 — From todo.txt ✅
 
-53. `fix: changing player keeps your answer` — no restart; new game/score from the current card
-54. `web: category picker on the quiz page`
-55. `add InfoUrl to Card` — "More info" link with the answer
-56. `add notes to cards` — several notes per card, any length, shown with the answer
-57. `add more images per card` — switch with arrows/dots, or cycle automatically
-58. `web: swipe controls` — Tinder/TikTok style: right = right, left = wrong, up = next (+ arrow keys)
-59. `web: English / Romanian` — language switch in the header
+53. `fix: changing player keeps your answer` ✅ — no restart; new game/score from the current card
+54. `web: category picker on the quiz page` ✅
+55. `add InfoUrl to Card` ✅ — "More info" link with the answer
+56. `add notes to cards` ✅ — several notes per card, any length, shown with the answer
+57. `add more images per card` ✅ — switch with arrows/dots, or cycle automatically
+58. `web: swipe controls` ✅ — Tinder/TikTok style: right = right, left = wrong, up = next (+ arrow keys)
+59. `web: English / Romanian` ✅ — language switch in the header
 
 Already covered: 2-player guessing + scoreboard (46), turns decided from the players (46).
 
 ## Later
 
+- **More translations:** cards, players and stats pages in Romanian
 - **Phase 6 leftovers:** categories page (rename, delete, move under… with a parent picker), breadcrumbs
 - **Property-based tests** (FsCheck / fast-check) for category invariants: subtree contains itself,
   parent count ≥ children, no move creates a loop
