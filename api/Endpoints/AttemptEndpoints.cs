@@ -3,13 +3,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Endpoints;
 
-public record AttemptInput(int? PlayerId, int? CardId, bool? Correct, AttemptMode? Mode);
+public record AttemptInput(int? PlayerId, int? CardId, bool? Correct, AttemptMode? Mode, int? GameId = null);
 
 public static class AttemptEndpoints
 {
     public static void MapAttemptEndpoints(this WebApplication app)
     {
-        // Record one answer: { playerId, cardId, correct, mode: "study" | "practice" }
+        // Record one answer: { playerId, cardId, correct, mode: "study" | "practice", gameId? }
         app.MapPost("/api/attempts", async (AttemptInput input, AppDbContext db) =>
         {
             var errors = new Dictionary<string, string[]>();
@@ -19,6 +19,9 @@ public static class AttemptEndpoints
                 errors["cardId"] = ["Card does not exist."];
             if (input.Correct is null) errors["correct"] = ["Correct (true/false) is required."];
             if (input.Mode is null) errors["mode"] = ["Mode is required: study or practice."];
+            if (input.GameId is { } gameId &&
+                !await db.Set<GamePlayer>().AnyAsync(gp => gp.GameId == gameId && gp.PlayerId == input.PlayerId))
+                errors["gameId"] = ["That player is not in this game."];
             if (errors.Count > 0) return Results.ValidationProblem(errors);
 
             var attempt = new Attempt
@@ -27,6 +30,7 @@ public static class AttemptEndpoints
                 CardId = input.CardId!.Value,
                 Correct = input.Correct!.Value,
                 Mode = input.Mode!.Value,
+                GameId = input.GameId,
             };
             db.Attempts.Add(attempt);
             await db.SaveChangesAsync();

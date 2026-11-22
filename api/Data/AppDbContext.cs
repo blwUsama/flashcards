@@ -9,6 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Player> Players => Set<Player>();
     public DbSet<Attempt> Attempts => Set<Attempt>();
+    public DbSet<Game> Games => Set<Game>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,6 +30,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<Attempt>().HasOne<Card>().WithMany().HasForeignKey(a => a.CardId)
             .OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<Attempt>().Property(a => a.Mode).HasConversion<string>();
+
+        modelBuilder.Entity<Game>().Property(g => g.Mode).HasConversion<string>();
+        modelBuilder.Entity<Game>().HasOne<Category>().WithMany().HasForeignKey(g => g.CategoryId)
+            .OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<GamePlayer>().HasKey(gp => new { gp.GameId, gp.PlayerId });
+        modelBuilder.Entity<Game>().HasMany(g => g.Players).WithOne().HasForeignKey(gp => gp.GameId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<GamePlayer>().HasOne<Player>().WithMany().HasForeignKey(gp => gp.PlayerId)
+            .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<Attempt>().HasOne<Game>().WithMany().HasForeignKey(a => a.GameId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

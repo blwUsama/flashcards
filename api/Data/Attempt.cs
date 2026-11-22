@@ -16,5 +16,7 @@ public class Attempt
     public int CardId { get; set; }
     public bool Correct { get; set; }
     public AttemptMode Mode { get; set; }
+    /// <summary>The game this answer was part of, if any.</summary>
+    public int? GameId { get; set; }
     public DateTime AnsweredAt { get; set; } = DateTime.UtcNow;
 }
