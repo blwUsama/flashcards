@@ -12,6 +12,7 @@ import { Player } from '../players/player';
 import { PlayersService } from '../players/players.service';
 import { PlayerSelection } from '../players/player-selection';
 import { GamesService } from './games.service';
+import { interleave, pickDue, shuffle } from './session';
 import { ImageCarousel } from '../images/image-carousel';
 import { TranslatePipe } from '../i18n/i18n';
 
@@ -190,10 +191,10 @@ export class Quiz {
     cards$.subscribe({
       next: (cards) => {
         const size = this.sessionSize();
-        // Study: the most overdue cards first, then shuffled. Practice: a random selection.
-        const picked = this.practice()
-          ? shuffle(cards).slice(0, size ?? undefined)
-          : shuffle(cards.slice(0, size ?? undefined));
+        // Study: most overdue days first; practice: a random selection. Then categories are mixed.
+        const picked = interleave(
+          this.practice() ? shuffle(cards).slice(0, size ?? undefined) : pickDue(cards, size),
+        );
         this.beginSession(picked);
         this.loading.set(false);
       },
@@ -423,16 +424,6 @@ export class Quiz {
       },
     });
   }
-}
-
-/** Fisher–Yates shuffle; returns a new array. */
-function shuffle<T>(items: T[]): T[] {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
 }
 
 function loadSessionSize(): number | null | undefined {
