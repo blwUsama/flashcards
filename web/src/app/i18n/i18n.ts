@@ -66,6 +66,7 @@ const RO: Record<string, string> = {
   'Practice all cards anyway': 'Exersează oricum toate cardurile',
   'No cards here yet.': 'Încă nu sunt carduri aici.',
   'Add some cards': 'Adaugă carduri',
+  All: 'Toate',
 };
 
 const DICTIONARIES: Record<Lang, Record<string, string>> = { en: {}, ro: RO };

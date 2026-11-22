@@ -461,4 +461,24 @@ describe('Quiz', () => {
     await fixture.whenStable();
     expect(el.textContent).toContain("It's a tie!");
   });
+
+  it('choosing the number of cards starts a session with that many (and is remembered)', async () => {
+    const { fixture, el } = await render(makeCards(12));
+    expect(el.textContent).toContain(`Card 1 of ${SESSION_SIZE}`); // default in study mode
+    const select = el.querySelector('select#sessionSize') as HTMLSelectElement;
+    select.value = [...select.options].find((o) => o.textContent!.trim() === '5')!.value;
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    http.expectOne('/api/quiz/due').flush(makeCards(12));
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Card 1 of 5');
+    expect(localStorage.getItem('flashcards.sessionSize')).toBe('5');
+
+    select.value = [...select.options].find((o) => o.textContent!.trim() === 'All')!.value;
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    http.expectOne('/api/quiz/due').flush(makeCards(12));
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Card 1 of 12');
+  });
 });

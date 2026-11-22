@@ -19,6 +19,10 @@ import { TranslatePipe } from '../i18n/i18n';
 /** Max cards per study session (practice mode has no limit). */
 export const SESSION_SIZE = 10;
 
+/** Choices for "Cards per session" (null = all). */
+export const SESSION_SIZE_OPTIONS: (number | null)[] = [5, 10, 20, 30, 50, null];
+const SESSION_SIZE_KEY = 'flashcards.sessionSize';
+
 @Component({
   selector: 'app-quiz',
   imports: [RouterLink, FormsModule, ImageCarousel, TranslatePipe],
@@ -98,6 +102,25 @@ export class Quiz {
     { value: 'easy', label: 'Easy', classes: 'bg-blue-600 hover:bg-blue-700' },
   ];
 
+  /** How many cards per session; undefined = not chosen yet (study 10, practice all). */
+  private readonly chosenSize = signal<number | null | undefined>(loadSessionSize());
+  protected readonly sessionSize = computed(() => {
+    const chosen = this.chosenSize();
+    return chosen !== undefined ? chosen : this.practice() ? null : SESSION_SIZE;
+  });
+  protected readonly sizeOptions = SESSION_SIZE_OPTIONS;
+
+  /** Pick the number of cards; starts a new session with that many. */
+  protected chooseSessionSize(size: number | null) {
+    this.chosenSize.set(size);
+    try {
+      localStorage.setItem(SESSION_SIZE_KEY, JSON.stringify(size));
+    } catch {
+      // not remembered if storage is unavailable
+    }
+    this.start();
+  }
+
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
 
@@ -167,7 +190,12 @@ export class Quiz {
       : this.quizService.due(this.categoryId());
     cards$.subscribe({
       next: (cards) => {
-        this.beginSession(shuffle(this.practice() ? cards : cards.slice(0, SESSION_SIZE)));
+        const size = this.sessionSize();
+        // Study: the most overdue cards first, then shuffled. Practice: a random selection.
+        const picked = this.practice()
+          ? shuffle(cards).slice(0, size ?? undefined)
+          : shuffle(cards.slice(0, size ?? undefined));
+        this.beginSession(picked);
         this.loading.set(false);
       },
       error: () => {
@@ -378,4 +406,15 @@ function shuffle<T>(items: T[]): T[] {
     [result[i], result[j]] = [result[j], result[i]];
   }
   return result;
+}
+
+function loadSessionSize(): number | null | undefined {
+  try {
+    const raw = localStorage.getItem(SESSION_SIZE_KEY);
+    if (raw === null) return undefined;
+    const value = JSON.parse(raw);
+    return value === null || SESSION_SIZE_OPTIONS.includes(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
 }

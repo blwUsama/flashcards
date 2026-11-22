@@ -19,6 +19,18 @@
       <option [ngValue]="option.id">{{ option.label }}</option>
     }
   </select>
+  <label for="sessionSize">{{ 'Cards' | t }}</label>
+  <select
+    id="sessionSize"
+    name="sessionSize"
+    [ngModel]="sessionSize()"
+    (ngModelChange)="chooseSessionSize($event)"
+    class="rounded-md border border-gray-300 bg-white px-2 py-1"
+  >
+    @for (size of sizeOptions; track size) {
+      <option [ngValue]="size">{{ size ?? ('All' | t) }}</option>
+    }
+  </select>
   <span class="text-gray-300">|</span>
   <label for="player">{{ 'Playing as' | t }}</label>
   <select
