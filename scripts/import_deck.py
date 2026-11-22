@@ -13,12 +13,13 @@ Deck format (decks/*.json):
           "tags": ["Europe"],                # optional, per card
           "notes": ["..."], "infoUrl": "https://...",    # optional
           "image": "../media/flags/France/flag.png",     # optional: a local image, relative to the deck file
+          "moreImages": ["../media/..."],                # optional: extra images, same rule
           "imageCredit": "Author, license" },            # optional
         ...
       ]
     }
 
-Tags are created as needed. Answers can list alternatives with "/" or "(...)" — the quiz accepts any of them.
+A card needs an answer and a question, an image, or both. Tags are created as needed. Answers can list alternatives with "/" or "(...)" — the quiz accepts any of them.
 Re-running is safe: cards with the same question and answer already under the main tag are skipped.
 
 Usage (API running):
@@ -46,16 +47,17 @@ def import_deck(api, path):
     deck = json.loads(path.read_text(encoding="utf-8"))
     main_tag = deck.get("tag") or deck.get("category")
     cards = deck.get("cards") or []
-    if not main_tag or not all(c.get("question") and c.get("answer") for c in cards):
-        sys.exit(f"{path}: a deck needs a \"tag\" and cards with \"question\" and \"answer\".")
-    missing = [c["image"] for c in cards if c.get("image") and not (path.parent / c["image"]).is_file()]
+    if not main_tag or not all(c.get("answer") and (c.get("question") or c.get("image")) for c in cards):
+        sys.exit(f"{path}: a deck needs a \"tag\" and cards with an \"answer\" and a \"question\" or \"image\".")
+    images = [i for c in cards for i in [c.get("image"), *c.get("moreImages", [])] if i]
+    missing = [i for i in images if not (path.parent / i).is_file()]
     if missing:
         sys.exit(f"{path}: images not found (paths are relative to the deck file): {', '.join(missing)}")
 
     parents = deck.get("parents") or ([deck["parent"]] if deck.get("parent") else [])
     api.ensure_tag(main_tag, parents)
     api.link_tags(deck.get("links"))
-    key = lambda c: (c["question"].strip().lower(), c["answer"].strip().lower())
+    key = lambda c: ((c.get("question") or "").strip().lower(), c["answer"].strip().lower())
     existing = {key(c) for c in api.cards([main_tag])}
 
     added = 0
@@ -63,14 +65,13 @@ def import_deck(api, path):
         if key(card) in existing:
             continue
         tags = [main_tag] + [t for t in deck.get("tags", []) + card.get("tags", []) if t.lower() != main_tag.lower()]
-        image = None
-        if card.get("image"):
-            file = path.parent / card["image"]
-            image = api.upload(file.read_bytes(), file.name)
+        upload = lambda rel: api.upload((path.parent / rel).read_bytes(), Path(rel).name)
         api.create_card({
-            "question": card["question"], "answer": card["answer"], "tags": tags,
+            "question": card.get("question", ""), "answer": card["answer"], "tags": tags,
             "notes": card.get("notes", []), "infoUrl": card.get("infoUrl"),
-            "imagePath": image, "imageCredit": card.get("imageCredit"),
+            "imagePath": upload(card["image"]) if card.get("image") else None,
+            "moreImagePaths": [upload(m) for m in card.get("moreImages", [])],
+            "imageCredit": card.get("imageCredit"),
         })
         added += 1
     print(f"{main_tag}: {added} added, {len(cards) - added} already there.")
