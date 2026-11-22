@@ -199,7 +199,7 @@
     }
     @if (simulated()) {
       <div class="mx-auto mt-4 max-w-sm text-left" id="simSummary">
-        <p class="text-sm font-medium text-gray-700">{{ 'Simulation: cards per category' | t }}</p>
+        <p class="text-sm font-medium text-gray-700">{{ 'Simulation: cards per main tag' | t }}</p>
         <ul class="mt-1 space-y-1 text-sm">
           @for (row of simSummary(); track row.name) {
             <li class="flex justify-between border-b border-gray-100 py-0.5">

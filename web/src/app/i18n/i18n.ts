@@ -51,7 +51,7 @@ const RO: Record<string, string> = {
   Stop: 'Oprește',
   Run: 'Pornește',
   '(nothing is saved)': '(nu se salvează nimic)',
-  'Simulation: cards per category': 'Simulare: carduri pe categorie',
+  'Simulation: cards per main tag': 'Simulare: carduri pe eticheta principală',
   'Every card, in order': 'Toate cardurile, în ordine',
   '✓ Right!': '✓ Corect!',
   '✗ Wrong': '✗ Greșit',

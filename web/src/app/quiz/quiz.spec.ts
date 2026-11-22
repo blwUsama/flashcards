@@ -557,22 +557,18 @@ describe('Quiz', () => {
     expect(document.activeElement).toBe(input());
   });
 
-  it('simulation plays the session by itself, saves nothing, and summarizes per category', async () => {
+  it('simulation plays the session by itself, saves nothing, and summarizes per main tag', async () => {
     localStorage.setItem('flashcards.playerIds', JSON.stringify([7]));
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/quiz?mode=practice', Quiz);
     http.expectOne('/api/players').flush([{ id: 7, name: 'Petru', createdAt: '' }]);
-    http.expectOne('/api/categories').flush([
-      { id: 1, name: 'Flags', parentId: null, cardCount: 2, dueCount: 0 },
-      { id: 2, name: 'FSLogix', parentId: null, cardCount: 2, dueCount: 0 },
-    ]);
     http
       .expectOne('/api/cards')
       .flush([
-        makeCard({ id: 1, categoryId: 1 }),
-        makeCard({ id: 2, categoryId: 1 }),
-        makeCard({ id: 3, categoryId: 2 }),
-        makeCard({ id: 4, categoryId: 2 }),
+        makeCard({ id: 1, tags: ['Flags', 'Europe'] }),
+        makeCard({ id: 2, tags: ['Flags'] }),
+        makeCard({ id: 3, tags: ['FSLogix'] }),
+        makeCard({ id: 4, tags: ['FSLogix'] }),
       ]);
     http.expectOne('/api/games').flush({ id: 9 });
     await harness.fixture.whenStable();

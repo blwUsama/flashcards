@@ -25,14 +25,20 @@ export function pickDue(cards: Card[], size: number | null): Card[] {
 }
 
 /**
- * Takes an equal share from every category (the category a card sits in, so a parent's own cards are a share
- * of their own). Takes cards round-robin in each category's order; shares differ by at most one, and when a
- * category runs out the others fill the gap. `size` null = every card.
+ * Which group a card counts in when mixing a session: its main (first) tag, ignoring case. Untagged cards form
+ * one group. So every deck gets its share whatever tags are selected (e.g. "Geography" over Flags + Capitals).
+ */
+export function groupOf(card: Card): string | null {
+  return card.tags?.[0]?.toLowerCase() ?? null;
+}
+
+/**
+ * Takes an equal share from every group (see groupOf). Takes cards round-robin in each group's order; shares
+ * differ by at most one, and when a group runs out the others fill the gap. `size` null = every card.
  */
 export function balance(cards: Card[], size: number | null): Card[] {
-  const groups = new Map<number | null, Card[]>();
-  for (const card of cards)
-    groups.set(card.categoryId, [...(groups.get(card.categoryId) ?? []), card]);
+  const groups = new Map<string | null, Card[]>();
+  for (const card of cards) groups.set(groupOf(card), [...(groups.get(groupOf(card)) ?? []), card]);
   const queues = shuffle([...groups.values()]);
   const limit = size ?? cards.length;
   const picked: Card[] = [];
@@ -48,14 +54,13 @@ export function balance(cards: Card[], size: number | null): Card[] {
 }
 
 /**
- * Spreads every category evenly through the session: a category with n of the N cards gets n evenly spaced
- * slots (with random jitter), so a small category appears early and throughout — not only once the big ones
- * run low. Then a light pass swaps cards apart where the same category would come twice in a row.
+ * Spreads every group evenly through the session: a group with n of the N cards gets n evenly spaced
+ * slots (with random jitter), so a small deck appears early and throughout — not only once the big ones
+ * run low. Then a light pass swaps cards apart where the same group would come twice in a row.
  */
 export function interleave(cards: Card[]): Card[] {
-  const groups = new Map<number | null, Card[]>();
-  for (const card of shuffle(cards))
-    groups.set(card.categoryId, [...(groups.get(card.categoryId) ?? []), card]);
+  const groups = new Map<string | null, Card[]>();
+  for (const card of shuffle(cards)) groups.set(groupOf(card), [...(groups.get(groupOf(card)) ?? []), card]);
   const placed: { card: Card; key: number }[] = [];
   for (const list of groups.values()) {
     const n = list.length;
@@ -66,16 +71,16 @@ export function interleave(cards: Card[]): Card[] {
 }
 
 /**
- * Where the same category would come twice in a row, pulls the nearest later card of another category
+ * Where the same group would come twice in a row, pulls the nearest later card of another group
  * (also different from the card it lands before) into that spot. Anything left adjacent behind it is
  * handled as the pass moves on; only an unavoidable run (one category left) stays.
  */
 function separateNeighbours(cards: Card[]): Card[] {
   const result = [...cards];
   for (let i = 1; i < result.length; i++) {
-    const before = result[i - 1].categoryId;
-    if (result[i].categoryId !== before) continue;
-    const j = result.findIndex((c, k) => k > i && c.categoryId !== before && c.categoryId !== result[i].categoryId);
+    const before = groupOf(result[i - 1]);
+    if (groupOf(result[i]) !== before) continue;
+    const j = result.findIndex((c, k) => k > i && groupOf(c) !== before && groupOf(c) !== groupOf(result[i]));
     if (j < 0) continue;
     const [moved] = result.splice(j, 1);
     result.splice(i, 0, moved);

@@ -1,9 +1,9 @@
 import { makeCard } from '../cards/testing';
-import { balance, interleave, pickDue } from './session';
+import { balance, groupOf, interleave, pickDue } from './session';
 
 const deck = (category: number, count: number, startId: number, dueDate = '2026-11-22T00:00:00Z') =>
   Array.from({ length: count }, (_, i) =>
-    makeCard({ id: startId + i, categoryId: category, dueDate }),
+    makeCard({ id: startId + i, tags: [`T${category}`], dueDate }),
   );
 
 describe('session helpers', () => {
@@ -14,14 +14,14 @@ describe('session helpers', () => {
       ...deck(3, 10, 200, '2026-11-22T00:53:00Z'),
     ];
     const picked = pickDue([...today, ...old], 8);
-    expect(picked.slice(0, 3).map((c) => c.categoryId)).toEqual([1, 1, 1]);
+    expect(picked.slice(0, 3).map(groupOf)).toEqual(['t1', 't1', 't1']);
     // Over many runs both of today's decks show up in the remaining 5 slots (not one whole deck in a block).
-    const seen = new Set<number | null>();
+    const seen = new Set<string | null>();
     for (let i = 0; i < 50; i++)
       pickDue([...today, ...old], 8)
         .slice(3)
-        .forEach((c) => seen.add(c.categoryId));
-    expect(seen).toEqual(new Set([2, 3]));
+        .forEach((c) => seen.add(groupOf(c)));
+    expect(seen).toEqual(new Set(['t2', 't3']));
   });
 
   it('pickDue: null size means all cards', () => {
@@ -36,7 +36,7 @@ describe('session helpers', () => {
         cards.map((c) => c.id).sort((a, b) => a - b),
       );
       for (let i = 1; i < mixed.length; i++)
-        expect(mixed[i].categoryId).not.toBe(mixed[i - 1].categoryId);
+        expect(groupOf(mixed[i])).not.toBe(groupOf(mixed[i - 1]));
     }
   });
 
@@ -52,11 +52,11 @@ describe('session helpers', () => {
     const firsts: number[] = [];
     for (let run = 0; run < 200; run++) {
       const mixed = interleave(cards);
-      firsts.push(mixed.findIndex((c) => c.categoryId === 5)); // first "People" card
+      firsts.push(mixed.findIndex((c) => groupOf(c) === 't5')); // first "People" card
       // every quarter of the session has some people/women cards
       for (let q = 0; q < 4; q++) {
         const quarter = mixed.slice(q * 31, (q + 1) * 31);
-        expect(quarter.some((c) => c.categoryId === 4 || c.categoryId === 5)).toBe(true);
+        expect(quarter.some((c) => groupOf(c) === 't4' || groupOf(c) === 't5')).toBe(true);
       }
     }
     const average = firsts.reduce((a, b) => a + b, 0) / firsts.length;
@@ -72,7 +72,7 @@ describe('session helpers', () => {
       ...deck(5, 10, 400),
     ];
     const count = (picked: ReturnType<typeof balance>) =>
-      [1, 2, 3, 4, 5].map((cat) => picked.filter((c) => c.categoryId === cat).length);
+      [1, 2, 3, 4, 5].map((cat) => picked.filter((c) => groupOf(c) === `t${cat}`).length);
     expect(count(balance(cards, 10))).toEqual([2, 2, 2, 2, 2]);
     expect(count(balance(cards, 12)).sort()).toEqual([2, 2, 2, 3, 3]); // shares differ by at most one
   });
@@ -81,16 +81,22 @@ describe('session helpers', () => {
     const cards = [...deck(1, 20, 1), ...deck(2, 1, 100)];
     const picked = balance(cards, 6);
     expect(picked.length).toBe(6);
-    expect(picked.filter((c) => c.categoryId === 2).length).toBe(1);
+    expect(picked.filter((c) => groupOf(c) === 't2').length).toBe(1);
   });
 
   it("balance: keeps each category's order (most overdue first in study mode)", () => {
     const cat1 = deck(1, 5, 1);
     const picked = balance([...cat1, ...deck(2, 5, 100)], 4);
-    expect(picked.filter((c) => c.categoryId === 1).map((c) => c.id)).toEqual([1, 2]);
+    expect(picked.filter((c) => groupOf(c) === 't1').map((c) => c.id)).toEqual([1, 2]);
   });
 
   it('balance: null size takes every card', () => {
     expect(balance([...deck(1, 3, 1), ...deck(2, 2, 100)], null).length).toBe(5);
+  });
+
+  it('groupOf: the main tag, ignoring case; untagged cards share one group', () => {
+    expect(groupOf(makeCard({ id: 1, tags: ['Flags', 'Europe'] }))).toBe('flags');
+    expect(groupOf(makeCard({ id: 2, tags: ['flags'] }))).toBe('flags');
+    expect(groupOf(makeCard({ id: 3 }))).toBeNull();
   });
 });

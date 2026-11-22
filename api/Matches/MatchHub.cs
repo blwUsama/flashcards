@@ -47,8 +47,8 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
             query = query.Where(c => c.CategoryId != null && ids.Contains(c.CategoryId.Value));
         }
         var all = await query.ToListAsync();
-        // Equal share per category, then mixed (same rules as the web quiz).
-        var dealt = MatchDeck.Deal(all, c => c.CategoryId, room.Size)
+        // Equal share per main tag, then mixed (same rules as the web quiz).
+        var dealt = MatchDeck.Deal(all, c => c.Tags.FirstOrDefault()?.ToLowerInvariant(), room.Size)
             .Select(c => new MatchCard(c.Id, c.Question, c.Answer, c.ImagePath, c.MoreImagePaths, c.ImageCredit, c.InfoUrl, c.Notes))
             .ToList();
         lock (room) Run(() => room.Start(playerId, dealt));

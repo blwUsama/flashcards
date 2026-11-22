@@ -402,12 +402,12 @@ export class Quiz {
   private simTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly stopOnDestroy = inject(DestroyRef).onDestroy(() => this.stopSimulation());
 
-  /** Cards seen so far, counted per category (A–Z), for the summary. */
+  /** Cards seen so far, counted per main tag (A–Z), for the summary. */
   protected readonly simSummary = computed(() => {
     const seen = this.session().slice(0, this.index());
     const counts = new Map<string, number>();
     for (const card of seen) {
-      const name = this.categories().find((c) => c.id === card.categoryId)?.name ?? 'Uncategorized';
+      const name = card.tags?.[0] ?? 'Untagged';
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
     return [...counts.entries()]
