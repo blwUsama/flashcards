@@ -204,11 +204,16 @@ export class Quiz {
         : cards;
     this.session.set(fair);
     this.index.set(0);
-    this.results.set([]);
     this.resetCard();
+    this.startGame();
+  }
+
+  /** Starts a new game (and score) for the active players from the current card on. */
+  private startGame() {
+    this.results.set([]);
     this.gameId = null;
     const playerIds = this.activePlayers();
-    if (playerIds.length && fair.length) {
+    if (playerIds.length && this.session().length) {
       this.gamesService
         .start({
           playerIds,
@@ -234,9 +239,12 @@ export class Quiz {
     this.restartIfStarted();
   }
 
-  /** Changing players mid-session starts over (a new game with the new line-up). */
+  /**
+   * Changing players mid-session keeps the current card and whatever you've typed;
+   * only the game and score start fresh for the new line-up.
+   */
   private restartIfStarted() {
-    if (!this.loading() && this.session().length) this.beginSession(shuffle(this.session()));
+    if (!this.loading() && this.session().length && !this.done()) this.startGame();
   }
 
   /** Records the current card's result (and the player's attempt) and moves to the next one. */

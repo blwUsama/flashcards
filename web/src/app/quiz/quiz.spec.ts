@@ -308,4 +308,31 @@ describe('Quiz', () => {
     expect(el.textContent).toContain('🏆 Petru wins!');
     expect(el.textContent).toContain('Petru 1 – 0 Ana');
   });
+
+  it('changing player keeps the typed answer and the current card', async () => {
+    localStorage.setItem('flashcards.playerIds', JSON.stringify([7]));
+    const players = [
+      { id: 7, name: 'Petru', createdAt: '' },
+      { id: 8, name: 'Ana', createdAt: '' },
+    ];
+    const { fixture, el } = await render(makeCards(3), players);
+    http.expectOne('/api/games').flush({ id: 1 });
+    const question = el.querySelector('.text-2xl')!.textContent;
+    const input = el.querySelector('input[name="guess"]') as HTMLInputElement;
+    input.value = 'half typed';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    const select = el.querySelector('select#player') as HTMLSelectElement;
+    select.value = [...select.options].find((o) => o.textContent!.includes('Ana'))!.value;
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    const game = http.expectOne('/api/games');
+    expect(game.request.body.playerIds).toEqual([8]);
+    game.flush({ id: 2 });
+    await fixture.whenStable();
+
+    expect((el.querySelector('input[name="guess"]') as HTMLInputElement).value).toBe('half typed');
+    expect(el.querySelector('.text-2xl')!.textContent).toBe(question);
+  });
 });
