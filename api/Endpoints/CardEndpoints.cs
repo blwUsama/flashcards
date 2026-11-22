@@ -21,7 +21,7 @@ public static class CardEndpoints
     {
         var cards = app.MapGroup("/api/cards");
 
-        // Newest first. Optional ?categoryId= filter (includes subcategories).
+        // Stored (shuffled) order. Optional ?categoryId= filter (includes subcategories).
         cards.MapGet("/", async (int? categoryId, AppDbContext db) =>
         {
             var query = db.Cards.AsQueryable();
@@ -30,7 +30,7 @@ public static class CardEndpoints
                 var ids = await CategoryTree.SubtreeIdsAsync(db, id);
                 query = query.Where(c => c.CategoryId != null && ids.Contains(c.CategoryId.Value));
             }
-            return await query.OrderByDescending(c => c.Id).ToListAsync();
+            return await query.OrderBy(c => c.Position).ThenBy(c => c.Id).ToListAsync();
         });
 
         cards.MapPost("/", async (CardInput input, AppDbContext db) =>
@@ -76,6 +76,16 @@ public static class CardEndpoints
         {
             var deleted = await db.Cards.Where(c => c.Id == id).ExecuteDeleteAsync();
             return deleted > 0 ? Results.NoContent() : Results.NotFound();
+        });
+
+        // Give every card a new random position (reshuffles the stored order; ids stay the same).
+        cards.MapPost("/reshuffle", async (AppDbContext db) =>
+        {
+            var all = await db.Cards.ToListAsync();
+            var positions = Enumerable.Range(0, all.Count).OrderBy(_ => Random.Shared.Next()).ToList();
+            for (var i = 0; i < all.Count; i++) all[i].Position = positions[i];
+            await db.SaveChangesAsync();
+            return Results.Ok(new { reshuffled = all.Count });
         });
 
         // Judge a typed guess with the shared answer matcher (same rules in every quiz mode).

@@ -18,6 +18,11 @@ public class Card
     /// <summary>Category the card belongs to; null = uncategorized.</summary>
     public int? CategoryId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>
+    /// Stored (shuffled) order: a random number, so "no sort" means a mixed deck. Reassigned by POST /api/cards/reshuffle.
+    /// The Id stays fixed because reviews, attempts and games refer to it.
+    /// </summary>
+    public int Position { get; set; } = Random.Shared.Next();
 
     // Spaced repetition (SM-2) state
     /// <summary>Correct answers in a row (resets to 0 when forgotten).</summary>
