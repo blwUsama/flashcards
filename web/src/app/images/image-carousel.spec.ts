@@ -39,4 +39,12 @@ describe('ImageCarousel', () => {
     expect(el.querySelector('img')!.getAttribute('src')).toBe('/b.png');
     vi.useRealTimers();
   });
+
+  it('sizes the image to the viewport (fills the width, height capped by the screen)', async () => {
+    const { el } = await render(['/a.png']);
+    const img = el.querySelector('img')!;
+    expect(img.className).toContain('w-full');
+    expect(img.className).toContain('max-h-[min(60dvh,40rem)]');
+    expect(img.className).toContain('object-contain');
+  });
 });

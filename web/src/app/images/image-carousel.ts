@@ -9,11 +9,12 @@ import { Component, OnDestroy, computed, effect, input, signal } from '@angular/
   host: { class: 'block' },
   template: `
     @if (current(); as src) {
-      <div class="relative mx-auto mt-3 w-fit max-w-full">
+      <!-- Big but never taller than ~60% of the visible screen; small images are scaled up, never cropped. -->
+      <div class="relative mt-3 w-full">
         <img
           [src]="src"
           alt="Question image"
-          class="max-h-72 max-w-full rounded-md border border-gray-200 object-contain"
+          class="mx-auto block h-auto max-h-[min(60dvh,40rem)] w-full object-contain"
         />
         @if (images().length > 1) {
           <button
