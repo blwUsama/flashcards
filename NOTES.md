@@ -8,6 +8,12 @@
 - Nested categories work in the API (parentId, no cycles) and studying a parent includes its whole subtree.
   The web shows the tree, but there's no UI yet to set a parent — done via PUT /api/categories/{id}.
 
+## Phase 7 + 8 (done)
+- Players, typed answers with right/wrong, 2-player games (practice only), stats page.
+- Decks: decks/*.json + scripts/import_deck.py; Windows storage + FSLogix imported under "IT administration".
+- scripts/import_wikimedia.py: Wikidata was rate-limiting (outage) when written — the Commons/upload half is
+  verified, the Wikidata query isn't yet. Run it once Wikidata recovers.
+
 ## Next step
 - Rest of Phase 5: categories page (rename/delete), filter card list by category,
   "Next category" on the quiz done screen.

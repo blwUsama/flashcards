@@ -23,33 +23,33 @@ picker in forms, study a category from home, `scripts/import_folder.py`.
 checks, filters and counts include subcategories, tree on home and in pickers.
 Plus ✅ practice mode (every card, unrated) and "Retake these cards".
 
-## Phase 7 — Players, right/wrong, scoreboard, stats
+## Phase 7 — Players, right/wrong, scoreboard, stats ✅
 
 39. `docs: ROADMAP.md` ✅ — this file
-40. `add Player entity + API` — players list / create / delete
-41. `add Attempt entity + API` — every answer: player, card, right/wrong, mode, game
-42. `web: answer matcher + tests` — forgiving comparison (case, accents, typos, alternatives),
+40. `add Player entity + API` ✅ — players list / create / delete
+41. `add Attempt entity + API` ✅ — every answer: player, card, right/wrong, mode, game
+42. `web: answer matcher + tests` ✅ — forgiving comparison (case, accents, typos, alternatives),
     numbers must match exactly
-43. `web: right/wrong prompt` — type the answer → ✓ Right / ✗ Wrong, "count as right" override;
+43. `web: right/wrong prompt` ✅ — type the answer → ✓ Right / ✗ Wrong, "count as right" override;
     in study mode the rating follows
-44. `web: players page + who's playing` — add/remove players; pick 1 or 2 players before a session
-45. `add Game entity + API` — a session with its players; attempts belong to a game
-46. `web: 2-player mode` — alternating turns, live scoreboard, winner screen
-47. `API: player stats + head-to-head` — accuracy, streaks, per category, last 7 days, hardest cards,
+44. `web: players page + who's playing` ✅ — add/remove players; pick 1 or 2 players before a session
+45. `add Game entity + API` ✅ — a session with its players; attempts belong to a game
+46. `web: 2-player mode` ✅ — alternating turns, live scoreboard, winner screen
+47. `API: player stats + head-to-head` ✅ — accuracy, streaks, per category, last 7 days, hardest cards,
     wins/losses
-48. `web: stats page` — per player and head-to-head
+48. `web: stats page` ✅ — per player and head-to-head
 
 **Done when:** you and a co-owner can play a category against each other and compare stats.
 
 Note: the review schedule is shared (one per card). 2-player games always run in practice mode
 so they never change it.
 
-## Phase 8 — Decks & data
+## Phase 8 — Decks & data ✅
 
-49. `decks: JSON deck format + importer` — `decks/*.json` → categories + text cards
-50. `decks: Windows storage + FSLogix` — two text decks under an "IT administration" parent
-51. `add ImageCredit to Card` — author/license for freely licensed images, shown in the app
-52. `scripts: Wikimedia portrait importer` — curated Wikidata presets (e.g. US presidents,
+49. `decks: JSON deck format + importer` ✅ — `decks/*.json` → categories + text cards
+50. `decks: Windows storage + FSLogix` ✅ — two text decks under an "IT administration" parent
+51. `add ImageCredit to Card` ✅ — author/license for freely licensed images, shown in the app
+52. `scripts: Wikimedia portrait importer` ✅ — curated Wikidata presets (e.g. US presidents,
     Nobel physics laureates, famous Romanians), images + credits from Wikimedia Commons
 
 **Done when:** new decks can be added from a file or a preset in one command.
