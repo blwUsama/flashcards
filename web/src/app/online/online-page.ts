@@ -8,11 +8,12 @@ import { Player } from '../players/player';
 import { PlayersService } from '../players/players.service';
 import { PlayerSelection } from '../players/player-selection';
 import { MatchClient } from './match-client';
+import { ImageCarousel } from '../images/image-carousel';
 
 /** Online matches: host or join with a code, wait in the lobby, then play on two devices. */
 @Component({
   selector: 'app-online-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, ImageCarousel],
   templateUrl: './online-page.html',
 })
 export class OnlinePage implements OnDestroy {
@@ -83,6 +84,39 @@ export class OnlinePage implements OnDestroy {
 
   protected start() {
     this.run(() => this.match.start());
+  }
+
+  // ---- playing ----
+  protected readonly guess = signal('');
+  protected readonly myTurn = computed(() => {
+    const s = this.state();
+    return !!s && s.status === 'playing' && s.turnPlayerId === this.myId() && !s.reveal;
+  });
+  protected readonly images = computed(() => {
+    const card = this.state()?.card;
+    return card?.imagePath ? [card.imagePath, ...card.moreImagePaths] : [];
+  });
+
+  protected playerName(id: number | null | undefined) {
+    return this.state()?.players.find((p) => p.id === id)?.name ?? '?';
+  }
+
+  protected submit() {
+    const guess = this.guess().trim();
+    if (!guess || !this.myTurn()) return;
+    this.run(async () => {
+      await this.match.answer(guess);
+      this.guess.set('');
+    });
+  }
+
+  protected giveUp() {
+    if (!this.myTurn()) return;
+    this.run(() => this.match.answer(null));
+  }
+
+  protected next() {
+    this.run(() => this.match.next());
   }
 
   protected leave() {

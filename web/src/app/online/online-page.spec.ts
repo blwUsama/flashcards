@@ -101,4 +101,81 @@ describe('OnlinePage lobby', () => {
     start.click();
     expect(client.start).toHaveBeenCalled();
   });
+
+  it('playing: only the turn player gets the answer box; the reveal shows on both', async () => {
+    localStorage.setItem('flashcards.playerIds', JSON.stringify([2])); // this device is Ana
+    const { fixture, el } = await render();
+    const playing: MatchState = {
+      ...lobby([
+        { id: 1, name: 'Petru', connected: true },
+        { id: 2, name: 'Ana', connected: true },
+      ]),
+      status: 'playing',
+      index: 0,
+      total: 2,
+      turnPlayerId: 1,
+      card: {
+        id: 7,
+        question: 'Capital of Romania?',
+        imagePath: null,
+        moreImagePaths: [],
+        imageCredit: null,
+      },
+    };
+    client.state.set(playing);
+    await fixture.whenStable();
+    expect(el.querySelector('#onlineGuess')).toBeNull();
+    expect(el.querySelector('#waiting')!.textContent).toContain('Waiting for Petru');
+
+    client.state.set({ ...playing, turnPlayerId: 2 });
+    await fixture.whenStable();
+    const input = el.querySelector('#onlineGuess') as HTMLInputElement;
+    input.value = 'Bucharest';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    input.closest('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(client.answer).toHaveBeenCalledWith('Bucharest');
+
+    client.state.set({
+      ...playing,
+      turnPlayerId: 2,
+      players: [
+        { id: 1, name: 'Petru', score: 0, connected: true },
+        { id: 2, name: 'Ana', score: 1, connected: true },
+      ],
+      reveal: {
+        playerId: 2,
+        guessed: 'Bucharest',
+        correct: true,
+        kind: 'exact',
+        answer: 'Bucharest',
+        infoUrl: null,
+        notes: [],
+      },
+    });
+    await fixture.whenStable();
+    expect(el.querySelector('#verdict')!.textContent).toContain('Ana: ✓ Right!');
+    expect(el.querySelector('[data-score="2"]')!.textContent).toContain('1');
+  });
+
+  it('finished: shows the winner', async () => {
+    const { fixture, el } = await render();
+    client.state.set({
+      ...lobby([
+        { id: 1, name: 'Petru', connected: true },
+        { id: 2, name: 'Ana', connected: true },
+      ]),
+      status: 'finished',
+      total: 2,
+      winnerId: 2,
+      players: [
+        { id: 1, name: 'Petru', score: 0, connected: true },
+        { id: 2, name: 'Ana', score: 1, connected: true },
+      ],
+    });
+    await fixture.whenStable();
+    expect(el.querySelector('#matchResult')!.textContent).toContain('🏆 Ana wins!');
+    expect(el.querySelector('#matchResult')!.textContent).toContain('Petru 0 – 1 Ana');
+  });
 });

@@ -158,4 +158,151 @@
       </button>
     </div>
   </div>
+} @else {
+  @let s = state()!;
+  <!-- Scoreboard -->
+  <div class="mb-4 grid grid-cols-2 gap-2">
+    @for (p of s.players; track p.id) {
+      <div
+        class="rounded-lg border bg-white px-4 py-3 text-center"
+        [class]="
+          s.status === 'playing' && p.id === s.turnPlayerId
+            ? 'border-blue-500 ring-2 ring-blue-200'
+            : 'border-gray-200'
+        "
+      >
+        <p class="truncate font-medium">
+          {{ p.name }}
+          @if (p.id === myId()) {
+            <span class="text-xs text-gray-400">(you)</span>
+          }
+          @if (!p.connected) {
+            <span class="text-xs text-red-500">offline</span>
+          }
+        </p>
+        <p class="text-2xl font-bold text-blue-600" [attr.data-score]="p.id">{{ p.score }}</p>
+      </div>
+    }
+  </div>
+
+  @if (s.status === 'finished') {
+    <div class="rounded-lg border border-gray-200 bg-white p-8 text-center" id="matchResult">
+      @if (s.winnerId) {
+        <p class="text-2xl font-semibold">🏆 {{ playerName(s.winnerId) }} wins!</p>
+      } @else {
+        <p class="text-2xl font-semibold">It's a tie!</p>
+      }
+      <p class="mt-2 text-gray-600">
+        {{ s.players[0].name }} {{ s.players[0].score }} – {{ s.players[1].score }}
+        {{ s.players[1].name }}
+        <span class="text-gray-400">({{ s.total / 2 }} cards each)</span>
+      </p>
+      <button
+        type="button"
+        (click)="leave()"
+        class="mt-6 rounded-md bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700"
+      >
+        Back to online lobby
+      </button>
+    </div>
+  } @else if (s.card; as card) {
+    <p class="mb-2 text-sm text-gray-500">
+      Card {{ s.index + 1 }} of {{ s.total }} ·
+      <strong class="text-gray-700" id="turn">{{
+        myTurn() ? 'Your turn' : playerName(s.turnPlayerId) + "'s turn"
+      }}</strong>
+    </p>
+    <div class="rounded-lg border border-gray-200 bg-white p-4 text-center sm:p-8">
+      <p class="text-sm tracking-wide text-gray-500 uppercase">Question</p>
+      @if (card.imagePath) {
+        <app-image-carousel [images]="images()" />
+        @if (card.imageCredit) {
+          <p class="mt-1 text-xs text-gray-400">{{ card.imageCredit }}</p>
+        }
+      }
+      @if (card.question) {
+        <p class="mt-2 text-2xl font-medium break-words">{{ card.question }}</p>
+      }
+
+      @if (s.reveal; as r) {
+        <div
+          class="mt-6 rounded-md px-4 py-2 font-medium"
+          [class]="r.correct ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'"
+          id="verdict"
+        >
+          {{ playerName(r.playerId) }}: {{ r.correct ? '✓ Right!' : '✗ Wrong' }}
+          @if (r.guessed) {
+            <span class="font-normal">— answered “{{ r.guessed }}”</span>
+          } @else {
+            <span class="font-normal">— gave up</span>
+          }
+        </div>
+        <hr class="my-6 border-gray-200" />
+        <p class="text-sm tracking-wide text-gray-500 uppercase">Answer</p>
+        <p class="mt-2 text-2xl font-semibold break-words text-blue-700">{{ r.answer }}</p>
+        @if (r.infoUrl) {
+          <a
+            [href]="r.infoUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-1 inline-block text-sm text-blue-600 hover:underline"
+            >More info ↗</a
+          >
+        }
+        @if (r.notes.length) {
+          <ul class="mx-auto mt-4 max-w-prose space-y-2 text-left">
+            @for (note of r.notes; track $index) {
+              <li
+                class="rounded-md bg-amber-50 px-3 py-2 text-sm whitespace-pre-line text-gray-700"
+              >
+                {{ note }}
+              </li>
+            }
+          </ul>
+        }
+        <button
+          type="button"
+          (click)="next()"
+          [disabled]="busy()"
+          class="mt-6 rounded-md bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+        >
+          Next
+        </button>
+      } @else if (myTurn()) {
+        <form (ngSubmit)="submit()" class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <input
+            id="onlineGuess"
+            name="onlineGuess"
+            [ngModel]="guess()"
+            (ngModelChange)="guess.set($event)"
+            placeholder="Type your answer"
+            autocomplete="off"
+            class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none sm:max-w-xs"
+          />
+          <button
+            type="submit"
+            [disabled]="!guess().trim() || busy()"
+            class="rounded-md bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            Check
+          </button>
+          <button
+            type="button"
+            (click)="giveUp()"
+            [disabled]="busy()"
+            class="rounded-md border border-gray-300 px-5 py-2 font-medium text-gray-700 hover:bg-gray-50"
+          >
+            Give up
+          </button>
+        </form>
+      } @else {
+        <p class="mt-6 text-gray-500" id="waiting">
+          Waiting for {{ playerName(s.turnPlayerId) }} to answer…
+        </p>
+      }
+    </div>
+    <button type="button" (click)="leave()" class="mt-4 text-sm text-gray-500 hover:underline">
+      Leave match
+    </button>
+  }
 }
