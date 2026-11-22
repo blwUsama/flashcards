@@ -29,6 +29,7 @@ const lobby = (code = 'ABCDEF'): MatchState => ({
   card: null,
   reveal: null,
   winnerId: null,
+  chat: [],
 });
 
 describe('MatchClient', () => {
@@ -49,6 +50,17 @@ describe('MatchClient', () => {
     expect(fake.state).toBe(HubConnectionState.Connected);
     expect(fake.invoke).toHaveBeenCalledWith('CreateMatch', 1, 10, ['Flags', 'Europe'], true);
     expect(client.state()?.code).toBe('ABCDEF');
+  });
+
+  it('sends chat messages to the room', async () => {
+    const said = {
+      ...lobby(),
+      chat: [{ id: 1, playerId: 1, name: 'Petru', text: 'hi', sentAt: '2026-11-22T15:00:00Z' }],
+    };
+    fake.invoke.mockResolvedValue(said);
+    expect(await client.say('hi')).toEqual(said);
+    expect(fake.invoke).toHaveBeenCalledWith('SendChat', 'hi');
+    expect(client.state()?.chat[0].text).toBe('hi');
   });
 
   it('updates state when the server pushes it', async () => {

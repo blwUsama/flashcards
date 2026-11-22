@@ -319,3 +319,12 @@
     </button>
   }
 }
+
+@if (state(); as s) {
+  <app-match-chat
+    class="mt-6"
+    [messages]="s.chat"
+    [myId]="myId()"
+    [send]="sendChat"
+  />
+}

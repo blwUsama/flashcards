@@ -16,6 +16,7 @@ function fakeClient() {
     start: vi.fn().mockResolvedValue(null),
     answer: vi.fn().mockResolvedValue(null),
     next: vi.fn().mockResolvedValue(null),
+    say: vi.fn().mockResolvedValue(null),
     leave: vi.fn().mockResolvedValue(undefined),
   };
 }
@@ -34,6 +35,7 @@ const lobby = (players: { id: number; name: string; connected: boolean }[]): Mat
   card: null,
   reveal: null,
   winnerId: null,
+  chat: [],
 });
 
 describe('OnlinePage lobby', () => {
@@ -119,6 +121,52 @@ describe('OnlinePage lobby', () => {
     expect(start.disabled).toBe(false);
     start.click();
     expect(client.start).toHaveBeenCalled();
+  });
+
+  it('lobby chat: shows the messages and sends one, clearing the box once accepted', async () => {
+    const { fixture, el } = await render();
+    const state = lobby([
+      { id: 1, name: 'Petru', connected: true },
+      { id: 2, name: 'Ana', connected: true },
+    ]);
+    client.state.set({
+      ...state,
+      chat: [
+        { id: 1, playerId: 2, name: 'Ana', text: 'ready?', sentAt: '2026-11-22T15:00:00Z' },
+        { id: 2, playerId: 1, name: 'Petru', text: 'almost', sentAt: '2026-11-22T15:00:05Z' },
+      ],
+    });
+    await fixture.whenStable();
+    const messages = [...el.querySelectorAll('#chatMessages li')].map((li) =>
+      li.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(messages[0]).toContain('Ana');
+    expect(messages[0]).toContain('ready?');
+    expect(messages[1]).toContain('almost');
+    expect(messages[1]).not.toContain('Petru'); // my own messages have no name
+
+    const box = el.querySelector('#chatInput') as HTMLInputElement;
+    box.value = '  go!  ';
+    box.dispatchEvent(new Event('input'));
+    client.say.mockResolvedValueOnce(state);
+    box.form!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(client.say).toHaveBeenCalledWith('go!');
+    await fixture.whenStable(); // the draft is cleared after say() resolves
+    expect(box.value).toBe('');
+  });
+
+  it('chat keeps the draft when the server refuses the message', async () => {
+    const { fixture, el } = await render();
+    client.state.set(lobby([{ id: 1, name: 'Petru', connected: true }]));
+    await fixture.whenStable();
+    const box = el.querySelector('#chatInput') as HTMLInputElement;
+    box.value = 'hello';
+    box.dispatchEvent(new Event('input'));
+    client.say.mockResolvedValueOnce(null);
+    box.form!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(box.value).toBe('hello');
   });
 
   it('playing: only the turn player gets the answer box; the reveal shows on both', async () => {

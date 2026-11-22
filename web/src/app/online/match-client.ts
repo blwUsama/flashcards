@@ -16,6 +16,15 @@ export interface MatchPlayerState {
   connected: boolean;
 }
 
+/** A chat line in the room (the server keeps the last 50). */
+export interface ChatMessage {
+  id: number;
+  playerId: number;
+  name: string;
+  text: string;
+  sentAt: string;
+}
+
 export interface MatchState {
   code: string;
   status: MatchStatus;
@@ -44,6 +53,7 @@ export interface MatchState {
     notes: string[];
   } | null;
   winnerId: number | null;
+  chat: ChatMessage[];
 }
 
 /** Creates the hub connection; replaced in tests with a fake. */
@@ -128,6 +138,11 @@ export class MatchClient {
 
   next() {
     return this.call('NextCard');
+  }
+
+  /** Sends a chat message to the room; resolves to the new state, or null if it was refused. */
+  say(text: string) {
+    return this.call('SendChat', text);
   }
 
   async leave() {

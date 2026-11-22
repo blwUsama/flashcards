@@ -14,6 +14,7 @@ import { Player } from '../players/player';
 import { PlayersService } from '../players/players.service';
 import { PlayerSelection } from '../players/player-selection';
 import { MatchClient } from './match-client';
+import { MatchChat } from './match-chat';
 import { ImageCarousel } from '../images/image-carousel';
 import { TagInput } from '../tags/tag-input';
 import { TagMatch } from '../tags/tag';
@@ -22,7 +23,7 @@ import { TagsService } from '../tags/tags.service';
 /** Online matches: host or join with a code, wait in the lobby, then play on two devices. */
 @Component({
   selector: 'app-online-page',
-  imports: [FormsModule, RouterLink, ImageCarousel, TagInput],
+  imports: [FormsModule, RouterLink, ImageCarousel, TagInput, MatchChat],
   templateUrl: './online-page.html',
   host: { '(document:keydown)': 'onKey($event)' },
 })
@@ -159,6 +160,9 @@ export class OnlinePage implements OnDestroy {
   protected next() {
     this.run(() => this.match.next());
   }
+
+  /** Chat: true when the server accepted the message (the chat box is cleared then). */
+  protected readonly sendChat = async (text: string) => (await this.match.say(text)) !== null;
 
   protected leave() {
     this.run(() => this.match.leave());
