@@ -1,4 +1,13 @@
-import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
@@ -278,6 +287,8 @@ export class Quiz {
       this.twoPlayer() && cards.length > 1
         ? cards.slice(0, cards.length - (cards.length % 2))
         : cards;
+    this.stopSimulation();
+    this.simulated.set(false);
     this.session.set(fair);
     this.index.set(0);
     this.resetCard();
@@ -324,11 +335,11 @@ export class Quiz {
   }
 
   /** Records the current card's result (and the player's attempt) and moves to the next one. */
-  private advance() {
+  private advance(record = true) {
     const card = this.current();
     const playerId = this.turnPlayerId();
     const correct = this.verdict() ?? false;
-    if (card && playerId !== null) {
+    if (record && card && playerId !== null) {
       this.playersService
         .recordAttempt({
           playerId,
@@ -342,9 +353,64 @@ export class Quiz {
     this.results.update((r) => [...r, { playerId, correct }]);
     this.index.update((i) => i + 1);
     this.resetCard();
-    if (this.done() && this.gameId !== null) {
+    if (record && this.done() && this.gameId !== null) {
       this.gamesService.finish(this.gameId).subscribe({ error: () => {} });
     }
+  }
+
+  // --- Simulation: plays the session by itself to check which cards come up (nothing is saved) ------
+
+  protected readonly simMode = signal<'all' | 'random'>('all');
+  protected readonly simSpeed = signal(400);
+  protected readonly simulating = signal(false);
+  /** True once a simulation ran in this session, to show its summary on the done screen. */
+  protected readonly simulated = signal(false);
+  private simTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly stopOnDestroy = inject(DestroyRef).onDestroy(() => this.stopSimulation());
+
+  /** Cards seen so far, counted per category (A–Z), for the summary. */
+  protected readonly simSummary = computed(() => {
+    const seen = this.session().slice(0, this.index());
+    const counts = new Map<string, number>();
+    for (const card of seen) {
+      const name = this.categories().find((c) => c.id === card.categoryId)?.name ?? 'Uncategorized';
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+
+  protected startSimulation() {
+    if (!this.current() || this.done() || this.simulating()) return;
+    this.gameId = null; // a simulated run never touches the saved game
+    this.simulating.set(true);
+    this.simulated.set(true);
+    this.simStep();
+  }
+
+  protected stopSimulation() {
+    if (this.simTimer) clearTimeout(this.simTimer);
+    this.simTimer = null;
+    this.simulating.set(false);
+  }
+
+  private simStep() {
+    if (!this.simulating()) return;
+    const card = this.current();
+    if (!card || this.done()) {
+      this.stopSimulation();
+      return;
+    }
+    if (!this.revealed()) {
+      const correct = this.simMode() === 'all' || Math.random() < 0.5;
+      this.guessed.set(correct ? card.answer : '(simulated wrong guess)');
+      this.matchKind.set(correct ? 'exact' : null);
+      this.verdict.set(correct);
+    } else {
+      this.advance(false); // no review, no attempt, no game
+    }
+    this.simTimer = setTimeout(() => this.simStep(), this.simSpeed());
   }
 
   /** Go through the same cards again (reshuffled), unrated, so the schedule isn't touched. */
@@ -398,6 +464,7 @@ export class Quiz {
    *   after the answer:  → right, ← wrong, ↑ or Enter next (keeping the verdict)
    */
   protected onKey(event: KeyboardEvent) {
+    if (this.simulating()) return;
     const target = event.target as HTMLElement | null;
     const input = this.guessInput()?.nativeElement;
     if (input && target === input) {

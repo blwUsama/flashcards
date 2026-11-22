@@ -65,6 +65,50 @@
   @if (players().length === 0) {
     <a routerLink="/players" class="text-blue-600 hover:underline">{{ 'Add players' | t }}</a>
   }
+  <span class="text-gray-300">|</span>
+  <label for="simMode">{{ 'Simulate' | t }}</label>
+  <select
+    id="simMode"
+    name="simMode"
+    [ngModel]="simMode()"
+    (ngModelChange)="simMode.set($event)"
+    [disabled]="simulating()"
+    class="rounded-md border border-gray-300 bg-white px-2 py-1"
+  >
+    <option value="all">{{ 'All knowledge' | t }}</option>
+    <option value="random">{{ 'Random guesses' | t }}</option>
+  </select>
+  <select
+    id="simSpeed"
+    name="simSpeed"
+    [ngModel]="simSpeed()"
+    (ngModelChange)="simSpeed.set($event)"
+    class="rounded-md border border-gray-300 bg-white px-2 py-1"
+    aria-label="Simulation speed"
+  >
+    <option [ngValue]="150">{{ 'Fast' | t }}</option>
+    <option [ngValue]="400">{{ 'Normal' | t }}</option>
+    <option [ngValue]="1000">{{ 'Slow' | t }}</option>
+  </select>
+  @if (simulating()) {
+    <button
+      type="button"
+      (click)="stopSimulation()"
+      class="rounded-md border border-red-300 px-3 py-1 text-red-700 hover:bg-red-50"
+    >
+      ■ {{ 'Stop' | t }}
+    </button>
+  } @else {
+    <button
+      type="button"
+      (click)="startSimulation()"
+      [disabled]="!current() || done()"
+      class="rounded-md border border-blue-300 px-3 py-1 text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+    >
+      ▶ {{ 'Run' | t }}
+    </button>
+  }
+  <span class="text-xs text-gray-400">{{ '(nothing is saved)' | t }}</span>
 </div>
 
 @if (twoPlayer() && session().length) {
@@ -132,6 +176,26 @@
             | t: { right: correctCount(), total: session().length }
         }}</strong>
       </p>
+    }
+    @if (simulated()) {
+      <div class="mx-auto mt-4 max-w-sm text-left" id="simSummary">
+        <p class="text-sm font-medium text-gray-700">{{ 'Simulation: cards per category' | t }}</p>
+        <ul class="mt-1 space-y-1 text-sm">
+          @for (row of simSummary(); track row.name) {
+            <li class="flex justify-between border-b border-gray-100 py-0.5">
+              <span>{{ row.name }}</span><span class="tabular-nums">{{ row.count }}</span>
+            </li>
+          }
+        </ul>
+        <details class="mt-2 text-sm">
+          <summary class="cursor-pointer text-gray-500">{{ 'Every card, in order' | t }}</summary>
+          <ol class="mt-1 list-decimal pl-5 text-gray-600">
+            @for (card of session(); track card.id) {
+              <li>{{ card.answer }}</li>
+            }
+          </ol>
+        </details>
+      </div>
     }
     <div class="mt-6 flex flex-wrap justify-center gap-2">
       <button
