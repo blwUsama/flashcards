@@ -31,7 +31,9 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
-USER_AGENT = "flashcards-importer/0.1 (local learning app)"  # Wikimedia asks for a descriptive UA
+# Wikimedia asks automated clients for a contact; set FLASHCARDS_CONTACT yourself (e.g. a URL or email) to add one.
+_CONTACT = __import__("os").environ.get("FLASHCARDS_CONTACT", "").strip()
+USER_AGENT = "flashcards-importer/0.1 (local learning app" + (f"; {_CONTACT}" if _CONTACT else "") + ")"
 EXCLUDED_OCCUPATIONS = "wd:Q488111 wd:Q1286387"  # pornographic actor, erotic photography model
 
 PERSON_FILTER = f"""

@@ -1,0 +1,27 @@
+2 players guessing and scoreboard
+
+multiple notes on a card
+
+long note possibility on a card
+
+internationalization
+
+multiple photos (switching around photos, or maybe providing option to cycle through all)
+
+respect format of tiner or tik tok (left right or up down)
+
+link to more info in answer
+
+should be able to quiz by category also 
+
+changing user shouldnt reset textbox answer
+
+establish urself whose turn is it based on the involved players
+
+select nb of cards per quiz
+
+make images way bigger to fit the available viewport smartly
+
+i want to be able to focus textbox, check answer, andshow answer all through keyboards close to left and right for swiping ensureing smooth ux
+
+i think the cards might not be properly shuffled because seeing all categories in either quiz or practrice shows many chained windows and no other (images)

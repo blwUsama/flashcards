@@ -19,7 +19,9 @@ from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-USER_AGENT = "flashcards-enricher/0.1 (local learning app)"
+# Wikimedia asks automated clients for a contact; set FLASHCARDS_CONTACT yourself (e.g. a URL or email) to add one.
+_CONTACT = __import__("os").environ.get("FLASHCARDS_CONTACT", "").strip()
+USER_AGENT = "flashcards-enricher/0.1 (local learning app" + (f"; {_CONTACT}" if _CONTACT else "") + ")"
 
 # Answer -> Wikipedia title, where the answer isn't the page title.
 TITLES = {

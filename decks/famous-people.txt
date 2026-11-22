@@ -1,0 +1,52 @@
+# One Wikipedia page title per line. Used by scripts/import_wikipedia_people.py.
+# Politicians and leaders
+Barack Obama
+Angela Merkel
+Nelson Mandela
+Winston Churchill
+Abraham Lincoln
+John F. Kennedy
+Margaret Thatcher
+Emmanuel Macron
+Volodymyr Zelenskyy
+Jacinda Ardern
+# Actors
+Tom Hanks
+Meryl Streep
+Leonardo DiCaprio
+Scarlett Johansson
+Morgan Freeman
+Keanu Reeves
+Charlie Chaplin
+Denzel Washington
+Natalie Portman
+Brad Pitt
+Jackie Chan
+# Musicians
+Freddie Mercury
+Elvis Presley
+Taylor Swift
+Beyoncé
+Michael Jackson
+Bob Marley
+# Athletes
+Cristiano Ronaldo
+Lionel Messi
+Serena Williams
+Usain Bolt
+Michael Jordan
+Roger Federer
+Simona Halep
+Nadia Comăneci
+Muhammad Ali
+# Science and technology
+Stephen Hawking
+Nikola Tesla
+Bill Gates
+Ada Lovelace
+Charles Darwin
+Steve Jobs
+# Romanian culture
+Mihai Eminescu
+Constantin Brâncuși
+George Enescu
