@@ -79,11 +79,33 @@
 } @else if (cards().length === 0) {
   <p class="text-gray-500">No cards yet.</p>
 } @else {
+  <div class="mb-3 flex flex-wrap items-center gap-2 text-sm text-gray-600">
+    <label for="cardFilter">Show</label>
+    <select
+      id="cardFilter"
+      name="cardFilter"
+      [ngModel]="filter()"
+      (ngModelChange)="filter.set($event)"
+      class="rounded-md border border-gray-300 bg-white px-2 py-1"
+    >
+      <option [ngValue]="'all'">All categories</option>
+      @for (option of categoryOptions(); track option.id) {
+        <option [ngValue]="option.id">{{ option.label }}</option>
+      }
+      <option [ngValue]="'none'">Uncategorized</option>
+    </select>
+    <span class="text-gray-400" id="cardCount">
+      Showing {{ visibleCards().length }} of {{ cards().length }} cards
+    </span>
+  </div>
   @if (listError()) {
     <p class="mb-2 text-sm text-red-600">{{ listError() }}</p>
   }
+  @if (visibleCards().length === 0) {
+    <p class="text-gray-500">No cards in this category.</p>
+  }
   <ul class="space-y-2">
-    @for (card of cards(); track card.id) {
+    @for (card of visibleCards(); track card.id) {
       <li class="rounded-lg border border-gray-200 bg-white p-4">
         @if (editingId() === card.id) {
           <form (ngSubmit)="saveEdit(card.id)" class="space-y-2">

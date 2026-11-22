@@ -186,4 +186,40 @@ describe('CardList', () => {
 
     expect(el.querySelector('li')!.textContent).toContain('Birds');
   });
+
+  it('filters by category (with subcategories), uncategorized, or all', async () => {
+    const fixture = TestBed.createComponent(CardList);
+    http
+      .expectOne('/api/cards')
+      .flush([
+        makeCard({ id: 1, question: 'Newton', categoryId: 1 }),
+        makeCard({ id: 2, question: 'Curie', categoryId: 2 }),
+        makeCard({ id: 3, question: 'Robin', categoryId: 3 }),
+        makeCard({ id: 4, question: 'Loose', categoryId: null }),
+      ]);
+    http.expectOne('/api/categories').flush([
+      { id: 1, name: 'People in history', parentId: null, cardCount: 2, dueCount: 0 },
+      { id: 2, name: 'Women in history', parentId: 1, cardCount: 1, dueCount: 0 },
+      { id: 3, name: 'Birds', parentId: null, cardCount: 1, dueCount: 0 },
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const select = el.querySelector('#cardFilter') as HTMLSelectElement;
+    const shown = () =>
+      [...el.querySelectorAll('li p.font-medium')].map((p) => p.textContent!.trim()).sort();
+    const choose = async (label: string) => {
+      select.value = [...select.options].find((o) => o.textContent!.trim() === label)!.value;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+
+    expect(shown()).toEqual(['Curie', 'Loose', 'Newton', 'Robin']);
+    await choose('People in history');
+    expect(shown()).toEqual(['Curie', 'Newton']); // includes the Women in history subcategory
+    expect(el.querySelector('#cardCount')!.textContent).toContain('Showing 2 of 4 cards');
+    await choose('Uncategorized');
+    expect(shown()).toEqual(['Loose']);
+    await choose('All categories');
+    expect(shown().length).toBe(4);
+  });
 });

@@ -5,7 +5,7 @@ import { NotesEditor } from '../notes/notes-editor';
 import { MoreImages } from '../images/more-images';
 import { Category } from '../categories/category';
 import { CategoriesService } from '../categories/categories.service';
-import { flattenTree } from '../categories/tree';
+import { flattenTree, subtreeIds } from '../categories/tree';
 import { Card } from './card';
 import { CardsService } from './cards.service';
 
@@ -31,6 +31,16 @@ export class CardList {
   );
 
   protected readonly cards = signal<Card[]>([]);
+
+  /** Which cards to list: every category ('all'), only uncategorized ('none'), or one category with its subcategories. */
+  protected readonly filter = signal<'all' | 'none' | number>('all');
+  protected readonly visibleCards = computed(() => {
+    const filter = this.filter();
+    if (filter === 'all') return this.cards();
+    if (filter === 'none') return this.cards().filter((c) => c.categoryId === null);
+    const ids = subtreeIds(this.categories(), filter);
+    return this.cards().filter((c) => c.categoryId !== null && ids.has(c.categoryId));
+  });
   protected readonly loading = signal(true);
   protected readonly loadFailed = signal(false);
 

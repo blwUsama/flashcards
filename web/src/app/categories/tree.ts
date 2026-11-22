@@ -29,3 +29,19 @@ export function flattenTree(categories: Category[]): TreeRow[] {
   children(null).forEach((root) => visit(root, 0));
   return rows;
 }
+
+/** The category itself plus every category below it (children, grandchildren, …). */
+export function subtreeIds(categories: Category[], rootId: number): Set<number> {
+  const result = new Set([rootId]);
+  const queue = [rootId];
+  while (queue.length) {
+    const parent = queue.shift()!;
+    for (const c of categories) {
+      if (c.parentId === parent && !result.has(c.id)) {
+        result.add(c.id);
+        queue.push(c.id);
+      }
+    }
+  }
+  return result;
+}
