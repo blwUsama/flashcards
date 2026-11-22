@@ -24,6 +24,50 @@
     }
   </div>
 
+  @if (tags().length) {
+    <h2 class="mt-8 mb-3 text-lg font-semibold">{{ 'Tags' | t }}</h2>
+    <ul class="space-y-2">
+      @for (row of tags(); track row.path) {
+        @let tag = row.tag;
+        <li
+          class="flex items-center justify-between gap-4 rounded-lg border border-gray-200 bg-white p-4"
+          [style.margin-left.rem]="row.depth * 1.5"
+        >
+          <div class="min-w-0">
+            <p class="font-medium break-words">{{ tag.name }}</p>
+            <p class="text-sm text-gray-500">
+              {{ '{due} due · {cards} cards' | t: { due: tag.dueCount, cards: tag.cardCount } }}
+            </p>
+            @if (hasChildTags(tag.id)) {
+              <p class="text-xs text-gray-400">{{ 'includes the tags below it' | t }}</p>
+            }
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            @if (tag.dueCount > 0) {
+              <a
+                routerLink="/quiz"
+                [queryParams]="{ tag: tag.name }"
+                class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                {{ 'Study' | t }}
+              </a>
+            } @else {
+              <span class="text-sm text-gray-400">{{ 'Nothing due' | t }}</span>
+            }
+            <a
+              routerLink="/quiz"
+              [queryParams]="{ tag: tag.name, mode: 'practice' }"
+              title="Every card with this tag or a tag below it, without changing the schedule"
+              class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              {{ 'Practice all' | t }}
+            </a>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
   @if (categories().length) {
     <h2 class="mt-8 mb-3 text-lg font-semibold">{{ 'Categories' | t }}</h2>
     <ul class="space-y-2">

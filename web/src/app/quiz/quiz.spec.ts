@@ -27,8 +27,9 @@ describe('Quiz', () => {
   });
 
   afterEach(() => {
-    // Every quiz loads the category list for its picker; tests that don't care just answer it.
+    // Every quiz loads the category and tag lists for its pickers; tests that don't care just answer them.
     http.match('/api/categories').forEach((r) => r.flush([]));
+    http.match('/api/tags').forEach((r) => r.flush([]));
     http.verify();
     localStorage.clear();
   });
@@ -247,7 +248,7 @@ describe('Quiz', () => {
     ).toContain('Petru');
 
     const game = http.expectOne({ method: 'POST', url: '/api/games' });
-    expect(game.request.body).toEqual({ playerIds: [7], categoryId: null, mode: 'study' });
+    expect(game.request.body).toEqual({ playerIds: [7], categoryId: null, tags: [], match: 'all', mode: 'study' });
     game.flush({ id: 3 });
 
     await typeAnswer(el, fixture, 'A1');
@@ -278,7 +279,7 @@ describe('Quiz', () => {
     const cards = makeCards(3);
     http.expectOne('/api/cards').flush(cards); // 3 cards → trimmed to 2 (one each)
     const game = http.expectOne({ method: 'POST', url: '/api/games' });
-    expect(game.request.body).toEqual({ playerIds: [7, 8], categoryId: null, mode: 'practice' });
+    expect(game.request.body).toEqual({ playerIds: [7, 8], categoryId: null, tags: [], match: 'all', mode: 'practice' });
     game.flush({ id: 5 });
     await harness.fixture.whenStable();
     const el = harness.routeNativeElement!;
@@ -368,8 +369,42 @@ describe('Quiz', () => {
       .expectOne((r) => r.url === '/api/cards' && r.params.get('categoryId') === '2')
       .flush(makeCards(1));
     await harness.fixture.whenStable();
-    expect(TestBed.inject(Router).url).toBe('/quiz?category=2&mode=practice');
+    expect(TestBed.inject(Router).url).toBe('/quiz?mode=practice&category=2');
     expect(el.querySelector('h2')!.textContent).toContain('Women in history');
+  });
+
+  it('studies the tags from ?tag= (all or any) and shows them in the heading', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/quiz?tag=Flags&tag=Europe&match=any', Quiz);
+    http.expectOne('/api/players').flush([]);
+    const req = http.expectOne((r) => r.url === '/api/quiz/due');
+    expect(req.request.params.getAll('tag')).toEqual(['Flags', 'Europe']);
+    expect(req.request.params.get('match')).toBe('any');
+    req.flush(makeCards(2));
+    await harness.fixture.whenStable();
+    const el = harness.routeNativeElement!;
+    expect(el.querySelector('h2')!.textContent).toContain('Flags or Europe');
+    expect((el.querySelector('select#tagMatch') as HTMLSelectElement).value).toBe('any');
+  });
+
+  it('tag picker adds a tag to the URL, keeping the mode, and restarts with those cards', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/quiz?mode=practice', Quiz);
+    http.expectOne('/api/players').flush([]);
+    http.expectOne('/api/cards').flush(makeCards(1));
+    await harness.fixture.whenStable();
+    const el = harness.routeNativeElement!;
+
+    const box = el.querySelector('#quizTags input') as HTMLInputElement;
+    box.value = 'History,';
+    box.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+    http
+      .expectOne((r) => r.url === '/api/cards' && r.params.getAll('tag')?.join() === 'History')
+      .flush(makeCards(1));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/quiz?mode=practice&tag=History');
+    expect(el.querySelector('h2')!.textContent).toContain('History');
   });
 
   it('shows a "More info" link with the answer when the card has one', async () => {
@@ -439,7 +474,7 @@ describe('Quiz', () => {
       { id: 8, name: 'Ana', createdAt: '' },
     ]);
     const game = http.expectOne('/api/games');
-    expect(game.request.body).toEqual({ playerIds: [7, 8], categoryId: null, mode: 'study' });
+    expect(game.request.body).toEqual({ playerIds: [7, 8], categoryId: null, tags: [], match: 'all', mode: 'study' });
     game.flush({ id: 9 });
     await fixture.whenStable();
 

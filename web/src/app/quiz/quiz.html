@@ -1,7 +1,7 @@
 <h2 class="mb-4 text-xl font-semibold">
   {{ (practice() ? 'Practice' : 'Quiz') | t }}
-  @if (categoryName(); as name) {
-    <span class="text-gray-500">· {{ name }}</span>
+  @if (filterLabel(); as label) {
+    <span class="text-gray-500">· {{ label }}</span>
   }
 </h2>
 
@@ -19,6 +19,26 @@
       <option [ngValue]="option.id">{{ option.label }}</option>
     }
   </select>
+  <app-tag-input
+    id="quizTags"
+    class="min-w-48 flex-1"
+    [tags]="selectedTags()"
+    (tagsChange)="chooseTags($event)"
+    [suggestions]="tagNames()"
+    [placeholder]="'Tags (each includes the tags below it)' | t"
+  />
+  @if (selectedTags().length > 1) {
+    <select
+      id="tagMatch"
+      name="tagMatch"
+      [ngModel]="tagMatch()"
+      (ngModelChange)="chooseTagMatch($event)"
+      class="rounded-md border border-gray-300 bg-white px-2 py-1"
+    >
+      <option value="all">{{ 'all of these tags' | t }}</option>
+      <option value="any">{{ 'any of these tags' | t }}</option>
+    </select>
+  }
   <label for="sessionSize">{{ 'Cards' | t }}</label>
   <select
     id="sessionSize"
@@ -147,7 +167,7 @@
     <p class="mt-2 text-gray-600">{{ 'Nothing is due for review right now.' | t }}</p>
     <a
       routerLink="/quiz"
-      [queryParams]="{ category: categoryId(), mode: 'practice' }"
+      [queryParams]="{ category: categoryId(), tag: selectedTags(), match: tagMatch() === 'any' ? 'any' : null, mode: 'practice' }"
       class="mt-6 inline-block rounded-md border border-gray-300 px-5 py-2 font-medium text-gray-700 hover:bg-gray-50"
     >
       {{ 'Practice all cards anyway' | t }}

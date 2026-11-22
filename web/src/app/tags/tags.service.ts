@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
-import { Tag, TagMatch } from './tag';
+import { HttpClient } from '@angular/common/http';
+import { Tag } from './tag';
 
 @Injectable({ providedIn: 'root' })
 export class TagsService {
@@ -27,10 +27,3 @@ export class TagsService {
   }
 }
 
-/** Query params for a tag filter: ?tag=a&tag=b[&match=any]. No tags → no params. */
-export function tagParams(tags: string[], match: TagMatch = 'all'): HttpParams | undefined {
-  if (!tags.length) return undefined;
-  let params = new HttpParams();
-  for (const tag of tags) params = params.append('tag', tag);
-  return match === 'any' ? params.set('match', 'any') : params;
-}

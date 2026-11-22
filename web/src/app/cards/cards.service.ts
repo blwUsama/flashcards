@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Card, CardInput } from './card';
+import { TagMatch } from '../tags/tag';
 
 export type MatchKind = 'exact' | 'alternative' | 'wordOrder' | 'typo' | 'wrong';
 
@@ -15,10 +16,12 @@ export class CardsService {
   private readonly http = inject(HttpClient);
   private readonly url = '/api/cards';
 
-  /** All cards, newest first; optionally only one category (including its subcategories). */
-  list(categoryId: number | null = null) {
-    const params = categoryId === null ? undefined : new HttpParams().set('categoryId', categoryId);
-    return this.http.get<Card[]>(this.url, { params });
+  /**
+   * All cards in stored order; optionally only one category (including its subcategories) and/or only cards
+   * under these tags (each including the tags below it), needing all of them or any.
+   */
+  list(categoryId: number | null = null, tags: string[] = [], match: TagMatch = 'all') {
+    return this.http.get<Card[]>(this.url, { params: filterParams(categoryId, tags, match) });
   }
 
   create(input: CardInput) {
@@ -42,4 +45,13 @@ export class CardsService {
   remove(id: number) {
     return this.http.delete<void>(`${this.url}/${id}`);
   }
+}
+
+/** ?categoryId=…&tag=a&tag=b&match=any — only the parts that are set. */
+export function filterParams(categoryId: number | null, tags: string[], match: TagMatch) {
+  let params = new HttpParams();
+  if (categoryId !== null) params = params.set('categoryId', categoryId);
+  for (const tag of tags) params = params.append('tag', tag);
+  if (tags.length && match === 'any') params = params.set('match', 'any');
+  return params.keys().length ? params : undefined;
 }

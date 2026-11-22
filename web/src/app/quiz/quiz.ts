@@ -14,6 +14,9 @@ import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { Category } from '../categories/category';
 import { flattenTree } from '../categories/tree';
 import { CategoriesService } from '../categories/categories.service';
+import { Tag, TagMatch } from '../tags/tag';
+import { TagsService } from '../tags/tags.service';
+import { TagInput } from '../tags/tag-input';
 import { CardsService, MatchKind } from '../cards/cards.service';
 import { Card } from '../cards/card';
 import { QuizService, Rating } from './quiz.service';
@@ -34,7 +37,7 @@ const SESSION_SIZE_KEY = 'flashcards.sessionSize';
 
 @Component({
   selector: 'app-quiz',
-  imports: [RouterLink, FormsModule, ImageCarousel, TranslatePipe],
+  imports: [RouterLink, FormsModule, ImageCarousel, TranslatePipe, TagInput],
   templateUrl: './quiz.html',
   host: { '(document:keydown)': 'onKey($event)' },
 })
@@ -102,6 +105,18 @@ export class Quiz {
   protected readonly categoryName = computed(
     () => this.categories().find((c) => c.id === this.categoryId())?.name ?? null,
   );
+
+  /** Tags being studied (from ?tag=a&tag=b); each includes the tags below it. Empty = no tag filter. */
+  protected readonly selectedTags = signal<string[]>([]);
+  /** all = cards under every selected tag, any = under at least one (?match=any). */
+  protected readonly tagMatch = signal<TagMatch>('all');
+  protected readonly allTags = signal<Tag[]>([]);
+  protected readonly tagNames = computed(() => this.allTags().map((t) => t.name));
+  /** Heading after "Quiz ·": the category and/or the tags ("Flags + Europe", "Flags or Europe"). */
+  protected readonly filterLabel = computed(() => {
+    const tags = this.selectedTags().join(this.tagMatch() === 'any' ? ' or ' : ' + ');
+    return [this.categoryName(), tags].filter(Boolean).join(' · ') || null;
+  });
   private readonly router = inject(Router);
 
   protected readonly ratings: { value: Rating; label: string; classes: string }[] = [
@@ -168,6 +183,9 @@ export class Quiz {
       next: (categories) => this.categories.set(categories),
       error: () => {},
     });
+    inject(TagsService)
+      .list()
+      .subscribe({ next: (tags) => this.allTags.set(tags), error: () => {} });
     const route = inject(ActivatedRoute);
     const destroyed = takeUntilDestroyed<ParamMap>();
 
@@ -180,6 +198,8 @@ export class Quiz {
         route.queryParamMap.pipe(destroyed).subscribe((params) => {
           const id = Number(params.get('category'));
           this.categoryId.set(Number.isInteger(id) && id > 0 ? id : null);
+          this.selectedTags.set(params.getAll('tag'));
+          this.tagMatch.set(params.get('match') === 'any' ? 'any' : 'all');
           this.practice.set(params.get('mode') === 'practice');
           this.start();
         }),
@@ -195,8 +215,8 @@ export class Quiz {
     this.loading.set(true);
     this.loadFailed.set(false);
     const cards$ = this.practice()
-      ? this.cardsService.list(this.categoryId())
-      : this.quizService.due(this.categoryId());
+      ? this.cardsService.list(this.categoryId(), this.selectedTags(), this.tagMatch())
+      : this.quizService.due(this.categoryId(), this.selectedTags(), this.tagMatch());
     cards$.subscribe({
       next: (cards) => {
         const size = this.sessionSize();
@@ -214,11 +234,23 @@ export class Quiz {
     });
   }
 
-  /** Switch category from the quiz page (keeps study/practice mode). */
+  /** Switch category from the quiz page (keeps the tags and study/practice mode). */
   protected chooseCategory(id: number | null) {
-    this.router.navigate(['/quiz'], {
-      queryParams: { category: id, mode: this.practice() ? 'practice' : null },
-    });
+    this.navigate({ category: id });
+  }
+
+  /** Change the tag filter from the quiz page; starts a new session with those cards. */
+  protected chooseTags(tags: string[]) {
+    this.navigate({ tag: tags.length ? tags : null });
+  }
+
+  protected chooseTagMatch(match: TagMatch) {
+    this.navigate({ match: match === 'any' ? 'any' : null });
+  }
+
+  /** Updates the query string (null removes a param); the subscription in the constructor restarts the session. */
+  private navigate(changes: Record<string, unknown>) {
+    this.router.navigate(['/quiz'], { queryParams: changes, queryParamsHandling: 'merge' });
   }
 
   /** Checks the typed answer. */
@@ -305,6 +337,8 @@ export class Quiz {
         .start({
           playerIds,
           categoryId: this.categoryId(),
+          tags: this.selectedTags(),
+          match: this.tagMatch(),
           mode: this.practice() ? 'practice' : 'study',
         })
         .subscribe({ next: (game) => (this.gameId = game.id), error: () => {} });

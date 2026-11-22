@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { AttemptMode } from '../players/players.service';
+import { TagMatch } from '../tags/tag';
 
 export interface PlayerScore {
   playerId: number;
@@ -12,6 +13,8 @@ export interface PlayerScore {
 export interface GameResult {
   id: number;
   categoryId: number | null;
+  tags: string[];
+  matchAny: boolean;
   mode: AttemptMode;
   createdAt: string;
   finishedAt: string | null;
@@ -23,7 +26,13 @@ export interface GameResult {
 export class GamesService {
   private readonly http = inject(HttpClient);
 
-  start(input: { playerIds: number[]; categoryId: number | null; mode: AttemptMode }) {
+  start(input: {
+    playerIds: number[];
+    categoryId: number | null;
+    tags?: string[];
+    match?: TagMatch;
+    mode: AttemptMode;
+  }) {
     return this.http.post<GameResult>('/api/games', input);
   }
 

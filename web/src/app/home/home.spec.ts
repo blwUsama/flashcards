@@ -79,4 +79,33 @@ describe('Home', () => {
     expect(rows[1].textContent).not.toContain('includes subcategories');
     expect(rows[1].style.marginLeft).toBe('1.5rem');
   });
+
+  it('lists tags as an outline (a tag under each parent) with study and practice links', async () => {
+    const fixture = TestBed.createComponent(Home);
+    const tag = (id: number, name: string, parentIds: number[], cardCount: number, dueCount = 0) => ({
+      id,
+      name,
+      parentIds,
+      cardCount,
+      dueCount,
+    });
+    http
+      .expectOne('/api/tags')
+      .flush([
+        tag(1, 'Vehicles', [], 2, 1),
+        tag(2, 'Cars', [1], 2, 1),
+        tag(3, 'Dacia', [2, 4], 1, 1),
+        tag(4, 'Made in Romania', [], 1, 1),
+        tag(5, 'Empty', [], 0),
+      ]);
+    http.expectOne('/api/quiz/due').flush([makeCard({ id: 1 })]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const names = [...el.querySelectorAll('li p.font-medium')].map((p) => p.textContent!.trim());
+    expect(names).toEqual(['Made in Romania', 'Dacia', 'Vehicles', 'Cars', 'Dacia']);
+    const practice = el.querySelector('a[href="/quiz?tag=Cars&mode=practice"]');
+    expect(practice?.textContent).toContain('Practice all');
+    expect(el.querySelector('a[href="/quiz?tag=Made%20in%20Romania"]')?.textContent).toContain('Study');
+  });
 });
