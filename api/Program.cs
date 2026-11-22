@@ -21,9 +21,19 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 var app = builder.Build();
 
 // Create the database / apply pending migrations on startup (fine for a local, single-user app).
+// A database without cards is then filled from the deck files in git (config "Seed:DecksPath", default ../decks;
+// "Seed:Enabled": false turns it off), so every fresh install starts with the same cards.
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+    if (app.Configuration.GetValue("Seed:Enabled", true))
+    {
+        var decks = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, app.Configuration["Seed:DecksPath"] ?? "../decks"));
+        var seed = await DeckSeeder.SeedIfEmptyAsync(db, decks, ImageEndpoints.UploadsFolder(app.Environment, app.Configuration));
+        if (seed.Seeded) app.Logger.LogInformation("Seeded an empty database: {Cards} cards from {Decks} decks in {Folder}", seed.Cards, seed.Decks, decks);
+        foreach (var problem in seed.Problems) app.Logger.LogWarning("Seed: {Problem}", problem);
+    }
 }
 
 if (app.Environment.IsDevelopment())

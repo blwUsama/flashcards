@@ -1,5 +1,6 @@
 {
   "category": "Example deck",
+  "seed": false,
   "cards": [
     { "question": "Capital of Romania?", "answer": "Bucharest (București)" },
     { "question": "Largest planet in the Solar System?", "answer": "Jupiter" }

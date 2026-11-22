@@ -6,14 +6,17 @@ public record ImageUploaded(string Path);
 
 public static class ImageEndpoints
 {
-    private const string UrlPrefix = "/api/images";
-    private const long MaxBytes = 10 * 1024 * 1024; // 10 MB
-    private static readonly HashSet<string> AllowedExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
+    public const string UrlPrefix = "/api/images";
+    public const long MaxBytes = 10 * 1024 * 1024; // 10 MB
+    public static readonly HashSet<string> AllowedExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
+
+    /// <summary>Folder for uploaded files (config "Uploads:Path", relative to the API folder).</summary>
+    public static string UploadsFolder(IWebHostEnvironment env, IConfiguration config) =>
+        Path.Combine(env.ContentRootPath, config["Uploads:Path"] ?? "uploads");
 
     public static void MapImageEndpoints(this WebApplication app)
     {
-        // Folder for uploaded files (config "Uploads:Path", relative to the API folder).
-        var folder = Path.Combine(app.Environment.ContentRootPath, app.Configuration["Uploads:Path"] ?? "uploads");
+        var folder = UploadsFolder(app.Environment, app.Configuration);
         Directory.CreateDirectory(folder);
 
         // GET /api/images/<file> serves the uploaded files.
