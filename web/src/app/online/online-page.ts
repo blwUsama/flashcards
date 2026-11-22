@@ -18,11 +18,14 @@ import { PlayersService } from '../players/players.service';
 import { PlayerSelection } from '../players/player-selection';
 import { MatchClient } from './match-client';
 import { ImageCarousel } from '../images/image-carousel';
+import { TagInput } from '../tags/tag-input';
+import { TagMatch } from '../tags/tag';
+import { TagsService } from '../tags/tags.service';
 
 /** Online matches: host or join with a code, wait in the lobby, then play on two devices. */
 @Component({
   selector: 'app-online-page',
-  imports: [FormsModule, RouterLink, ImageCarousel],
+  imports: [FormsModule, RouterLink, ImageCarousel, TagInput],
   templateUrl: './online-page.html',
   host: { '(document:keydown)': 'onKey($event)' },
 })
@@ -43,6 +46,10 @@ export class OnlinePage implements OnDestroy {
   /** Who I am on this device (the player I created or joined as). */
   protected readonly myId = signal<number | null>(this.selection.playerIds()[0] ?? null);
   protected readonly categoryId = signal<number | null>(null);
+  /** Host's tag filter (each tag includes the tags below it). */
+  protected readonly tags = signal<string[]>([]);
+  protected readonly tagMatch = signal<TagMatch>('all');
+  protected readonly tagNames = signal<string[]>([]);
   protected readonly size = signal<number | null>(10);
   protected readonly code = signal('');
   protected readonly busy = signal(false);
@@ -64,6 +71,15 @@ export class OnlinePage implements OnDestroy {
     inject(CategoriesService)
       .list()
       .subscribe((categories) => this.categories.set(categories));
+    inject(TagsService)
+      .list()
+      .subscribe({ next: (tags) => this.tagNames.set(tags.map((t) => t.name)), error: () => {} });
+  }
+
+  /** What the room plays, e.g. "All categories · Flags + Europe". */
+  protected filterLabel(s: { categoryId: number | null; tags: string[]; matchAny: boolean }) {
+    const tags = s.tags.join(s.matchAny ? ' or ' : ' + ');
+    return s.categoryId === null && tags ? tags : [this.categoryName(s.categoryId), tags].filter(Boolean).join(' · ');
   }
 
   protected categoryName(id: number | null) {
@@ -82,7 +98,9 @@ export class OnlinePage implements OnDestroy {
     const me = this.myId();
     if (me === null) return;
     this.selection.set([me]);
-    this.run(() => this.match.create(me, this.categoryId(), this.size()));
+    this.run(() =>
+      this.match.create(me, this.categoryId(), this.size(), this.tags(), this.tagMatch()),
+    );
   }
 
   protected join() {

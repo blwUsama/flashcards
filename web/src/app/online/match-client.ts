@@ -5,6 +5,7 @@ import {
   HubConnectionState,
   LogLevel,
 } from '@microsoft/signalr';
+import { TagMatch } from '../tags/tag';
 
 export type MatchStatus = 'lobby' | 'playing' | 'finished';
 
@@ -19,6 +20,8 @@ export interface MatchState {
   code: string;
   status: MatchStatus;
   categoryId: number | null;
+  tags: string[];
+  matchAny: boolean;
   size: number | null;
   hostId: number;
   players: MatchPlayerState[];
@@ -105,9 +108,16 @@ export class MatchClient {
     }
   }
 
-  create(playerId: number, categoryId: number | null, size: number | null) {
+  /** Hosts a match; cards can be limited to a category and/or tags (each including the tags below it). */
+  create(
+    playerId: number,
+    categoryId: number | null,
+    size: number | null,
+    tags: string[] = [],
+    match: TagMatch = 'all',
+  ) {
     this.closed.set(null);
-    return this.call('CreateMatch', playerId, categoryId, size);
+    return this.call('CreateMatch', playerId, categoryId, size, tags, match === 'any');
   }
 
   join(code: string, playerId: number) {

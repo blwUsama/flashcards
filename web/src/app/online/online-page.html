@@ -45,6 +45,29 @@
           }
         </select>
       </label>
+      <div class="block text-sm">
+        <span class="text-gray-700">Tags</span>
+        <span class="text-gray-500"> — optional, each includes the tags below it</span>
+        <app-tag-input
+          id="hostTags"
+          class="mt-1"
+          [(tags)]="tags"
+          [suggestions]="tagNames()"
+          placeholder="All cards"
+        />
+        @if (tags().length > 1) {
+          <select
+            id="hostTagMatch"
+            name="hostTagMatch"
+            [ngModel]="tagMatch()"
+            (ngModelChange)="tagMatch.set($event)"
+            class="mt-1 rounded-md border border-gray-300 bg-white px-2 py-1"
+          >
+            <option value="all">cards with all of these tags</option>
+            <option value="any">cards with any of these tags</option>
+          </select>
+        }
+      </div>
       <label class="block text-sm">
         <span class="text-gray-700">Cards</span>
         <select
@@ -114,7 +137,7 @@
       {{ s.code }}
     </p>
     <p class="mt-2 text-sm text-gray-500">
-      {{ categoryName(s.categoryId) }} · {{ s.size ?? 'all' }} cards
+      {{ filterLabel(s) }} · {{ s.size ?? 'all' }} cards
     </p>
     <ul class="mx-auto mt-4 max-w-xs space-y-1 text-left">
       @for (p of s.players; track p.id) {

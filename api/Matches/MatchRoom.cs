@@ -6,7 +6,7 @@ public record MatchPlayer(int Id, string Name);
 
 /// <summary>What every player in a room sees. Never contains an answer before it is revealed.</summary>
 public record MatchState(
-    string Code, MatchStatus Status, int? CategoryId, int? Size, int HostId,
+    string Code, MatchStatus Status, int? CategoryId, List<string> Tags, bool MatchAny, int? Size, int HostId,
     List<MatchPlayerState> Players, int Index, int Total, int? TurnPlayerId,
     PublicCard? Card, Reveal? Reveal, int? WinnerId);
 
@@ -37,6 +37,10 @@ public class MatchRoom(string code, MatchPlayer host, int? categoryId, int? size
     public string Code { get; } = code;
     public int HostId { get; } = host.Id;
     public int? CategoryId { get; } = categoryId;
+    /// <summary>Only cards under these tags (each including the tags below it); empty = no tag filter.</summary>
+    public List<string> Tags { get; init; } = [];
+    /// <summary>True: cards need one of the tags; false: all of them.</summary>
+    public bool MatchAny { get; init; }
     public int? Size { get; } = size;
     public MatchStatus Status { get; private set; } = MatchStatus.Lobby;
     public List<MatchPlayer> Players { get; } = [host];
@@ -138,7 +142,7 @@ public class MatchRoom(string code, MatchPlayer host, int? categoryId, int? size
     }
 
     public MatchState State() => new(
-        Code, Status, CategoryId, Size, HostId,
+        Code, Status, CategoryId, Tags, MatchAny, Size, HostId,
         Players.Select(p => new MatchPlayerState(p.Id, p.Name, scores.GetValueOrDefault(p.Id), connections.ContainsValue(p.Id))).ToList(),
         Index: index, Total: cards.Count, TurnPlayerId: TurnPlayerId,
         Card: Status == MatchStatus.Playing && index < cards.Count

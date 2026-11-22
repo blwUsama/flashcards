@@ -29,6 +29,16 @@ public class MatchRoomTests
     }
 
     [Fact]
+    public void The_tag_filter_is_kept_and_shown_to_both_players()
+    {
+        var room = new MatchRooms().Create(Petru, null, 10, ["Flags", "Europe"], matchAny: true);
+        var state = room.State();
+        Assert.Equal(["Flags", "Europe"], state.Tags);
+        Assert.True(state.MatchAny);
+        Assert.Empty(new MatchRooms().Create(Petru, null, null).State().Tags);
+    }
+
+    [Fact]
     public void Second_player_joins_third_is_turned_away()
     {
         var room = new MatchRoom("ABCDEF", Petru, null, null);

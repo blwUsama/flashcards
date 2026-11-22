@@ -19,6 +19,8 @@ const lobby = (code = 'ABCDEF'): MatchState => ({
   code,
   status: 'lobby',
   categoryId: null,
+  tags: [],
+  matchAny: false,
   size: null,
   hostId: 1,
   players: [{ id: 1, name: 'Petru', score: 0, connected: true }],
@@ -44,9 +46,9 @@ describe('MatchClient', () => {
 
   it('connects on first use and keeps the returned state', async () => {
     fake.invoke.mockResolvedValue(lobby());
-    await client.create(1, 5, 10);
+    await client.create(1, 5, 10, ['Flags', 'Europe'], 'any');
     expect(fake.state).toBe(HubConnectionState.Connected);
-    expect(fake.invoke).toHaveBeenCalledWith('CreateMatch', 1, 5, 10);
+    expect(fake.invoke).toHaveBeenCalledWith('CreateMatch', 1, 5, 10, ['Flags', 'Europe'], true);
     expect(client.state()?.code).toBe('ABCDEF');
   });
 

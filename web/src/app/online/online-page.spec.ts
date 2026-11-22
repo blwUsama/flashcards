@@ -24,6 +24,8 @@ const lobby = (players: { id: number; name: string; connected: boolean }[]): Mat
   code: 'KXQWER',
   status: 'lobby',
   categoryId: null,
+  tags: [],
+  matchAny: false,
   size: 10,
   hostId: 1,
   players: players.map((p) => ({ ...p, score: 0 })),
@@ -56,6 +58,9 @@ describe('OnlinePage lobby', () => {
       { id: 2, name: 'Ana', createdAt: '' },
     ]);
     http.expectOne('/api/categories').flush([]);
+    http
+      .expectOne('/api/tags')
+      .flush([{ id: 1, name: 'Flags', parentIds: [], cardCount: 3, dueCount: 0 }]);
     await fixture.whenStable();
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
@@ -66,7 +71,23 @@ describe('OnlinePage lobby', () => {
     const { fixture, el } = await render();
     el.querySelectorAll('form')[0].dispatchEvent(new Event('submit'));
     await fixture.whenStable();
-    expect(client.create).toHaveBeenCalledWith(1, null, 10);
+    expect(client.create).toHaveBeenCalledWith(1, null, 10, [], 'all');
+  });
+
+  it('hosts a match limited to tags, needing any of them', async () => {
+    const { fixture, el } = await render();
+    const box = el.querySelector('#hostTags input') as HTMLInputElement;
+    box.value = 'flags, Europe,';
+    box.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    const match = el.querySelector('#hostTagMatch') as HTMLSelectElement;
+    match.value = 'any';
+    match.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    el.querySelectorAll('form')[0].dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(client.create).toHaveBeenCalledWith(1, null, 10, ['Flags', 'Europe'], 'any');
   });
 
   it('joins with a 6-letter code (uppercased)', async () => {

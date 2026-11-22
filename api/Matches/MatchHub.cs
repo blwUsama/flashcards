@@ -15,12 +15,15 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
     /// <summary>Connectivity check: returns "pong".</summary>
     public string Ping() => "pong";
 
-    /// <summary>Creates a room hosted by this player; returns its state (with the code to share).</summary>
-    public async Task<MatchState> CreateMatch(int playerId, int? categoryId, int? size)
+    /// <summary>
+    /// Creates a room hosted by this player; returns its state (with the code to share). Cards can be limited to a
+    /// category and/or tags (each including the tags below it; all of them, or any when matchAny).
+    /// </summary>
+    public async Task<MatchState> CreateMatch(int playerId, int? categoryId, int? size, string[]? tags, bool matchAny)
     {
         var player = await FindPlayer(playerId);
         if (categoryId is { } cid && await db.Categories.FindAsync(cid) is null) throw new HubException("Category does not exist.");
-        var room = rooms.Create(player, categoryId, size is > 0 ? size : null);
+        var room = rooms.Create(player, categoryId, size is > 0 ? size : null, TagFilter.CleanNames(tags), matchAny);
         return await Enter(room, playerId);
     }
 
@@ -33,11 +36,11 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
         return await Enter(room, playerId);
     }
 
-    /// <summary>Host starts: deals the room's category (and subcategories), an equal share each, up to its size.</summary>
+    /// <summary>Host starts: deals the room's category / tags (and everything below), an equal share each, up to its size.</summary>
     public async Task<MatchState> StartMatch()
     {
         var (room, playerId) = Require();
-        var query = db.Cards.AsNoTracking().AsQueryable();
+        var query = await TagFilter.ApplyAsync(db.CardsWithTags().AsNoTracking(), db, room.Tags, room.MatchAny);
         if (room.CategoryId is { } cid)
         {
             var ids = await CategoryTree.SubtreeIdsAsync(db, cid);
@@ -53,6 +56,8 @@ public class MatchHub(MatchRooms rooms, AppDbContext db) : Hub
         var game = new Game
         {
             CategoryId = room.CategoryId,
+            Tags = room.Tags,
+            MatchAny = room.MatchAny,
             Mode = AttemptMode.Practice, // online matches never change the review schedule
             Players = room.Players.Select((p, seat) => new GamePlayer { PlayerId = p.Id, Seat = seat }).ToList(),
         };
