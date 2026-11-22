@@ -5,6 +5,25 @@
   }
 </h2>
 
+<div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-gray-600">
+  <label for="player">Playing as</label>
+  <select
+    id="player"
+    name="player"
+    [ngModel]="playerId()"
+    (ngModelChange)="choosePlayer($event)"
+    class="rounded-md border border-gray-300 bg-white px-2 py-1"
+  >
+    <option [ngValue]="null">Guest (not recorded)</option>
+    @for (player of players(); track player.id) {
+      <option [ngValue]="player.id">{{ player.name }}</option>
+    }
+  </select>
+  @if (players().length === 0) {
+    <a routerLink="/players" class="text-blue-600 hover:underline">Add players</a>
+  }
+</div>
+
 @if (loading()) {
   <p class="text-gray-500">Loading…</p>
 } @else if (loadFailed()) {

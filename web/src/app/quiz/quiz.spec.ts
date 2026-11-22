@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Card } from '../cards/card';
 import { makeCard } from '../cards/testing';
+import { Player } from '../players/player';
 import { Quiz, SESSION_SIZE } from './quiz';
 
 describe('Quiz', () => {
@@ -25,11 +26,15 @@ describe('Quiz', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+  });
 
-  async function render(due: Card[]) {
+  async function render(due: Card[], players: Player[] = []) {
     const fixture = TestBed.createComponent(Quiz);
     http.expectOne('/api/quiz/due').flush(due);
+    http.expectOne('/api/players').flush(players);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     const click = async (label: string) => {
@@ -110,6 +115,7 @@ describe('Quiz', () => {
   it('studies only the category from ?category=', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/quiz?category=3', Quiz);
+    http.expectOne('/api/players').flush([]);
     http
       .expectOne((req) => req.url === '/api/quiz/due' && req.params.get('categoryId') === '3')
       .flush(makeCards(2));
@@ -124,6 +130,7 @@ describe('Quiz', () => {
   it('practice mode: every card in the category (no limit), Next instead of rating', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/quiz?category=3&mode=practice', Quiz);
+    http.expectOne('/api/players').flush([]);
     http
       .expectOne((req) => req.url === '/api/cards' && req.params.get('categoryId') === '3')
       .flush(makeCards(SESSION_SIZE + 2));
@@ -202,6 +209,7 @@ describe('Quiz', () => {
   it('counts right answers and shows the score at the end (practice)', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/quiz?mode=practice', Quiz);
+    http.expectOne('/api/players').flush([]);
     const cards = makeCards(2);
     http.expectOne('/api/cards').flush(cards);
     await harness.fixture.whenStable();
@@ -219,5 +227,23 @@ describe('Quiz', () => {
     await typeAnswer(el, harness.fixture, 'nope'); // wrong
     await clickNext();
     expect(el.textContent).toContain('You got 1 of 2 right.');
+  });
+
+  it('records each answer for the selected player', async () => {
+    localStorage.setItem('flashcards.playerIds', JSON.stringify([7]));
+    const { fixture, el, click } = await render(makeCards(1), [
+      { id: 7, name: 'Petru', createdAt: '' },
+    ]);
+    expect(
+      (el.querySelector('select#player') as HTMLSelectElement).selectedOptions[0].textContent,
+    ).toContain('Petru');
+
+    await typeAnswer(el, fixture, 'A1');
+    await click('Good');
+    http.expectOne('/api/cards/1/review').flush(makeCard({ id: 1 }));
+    const attempt = http.expectOne({ method: 'POST', url: '/api/attempts' });
+    expect(attempt.request.body).toEqual({ playerId: 7, cardId: 1, correct: true, mode: 'study' });
+    attempt.flush({});
+    await fixture.whenStable();
   });
 });

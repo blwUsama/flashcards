@@ -7,6 +7,9 @@ import { CardsService } from '../cards/cards.service';
 import { Card } from '../cards/card';
 import { QuizService, Rating } from './quiz.service';
 import { isCorrect } from './answer-match';
+import { Player } from '../players/player';
+import { PlayersService } from '../players/players.service';
+import { PlayerSelection } from '../players/player-selection';
 
 /** Max cards per study session (practice mode has no limit). */
 export const SESSION_SIZE = 10;
@@ -20,6 +23,16 @@ export class Quiz {
   private readonly quizService = inject(QuizService);
   private readonly categoriesService = inject(CategoriesService);
   private readonly cardsService = inject(CardsService);
+  private readonly playersService = inject(PlayersService);
+  private readonly selection = inject(PlayerSelection);
+
+  /** All players, for the "Playing as" picker. */
+  protected readonly players = signal<Player[]>([]);
+  /** Who answers (null = guest: nothing recorded). Ignores a remembered player that was deleted. */
+  protected readonly playerId = computed(() => {
+    const id = this.selection.playerIds()[0];
+    return this.players().some((p) => p.id === id) ? id : null;
+  });
 
   /**
    * Practice mode (?mode=practice): every card in the category and its subcategories, ignoring
@@ -67,6 +80,7 @@ export class Quiz {
   constructor() {
     // Focus the answer box whenever a new card shows it.
     effect(() => this.guessInput()?.nativeElement.focus());
+    this.playersService.list().subscribe((players) => this.players.set(players));
 
     // Re-runs when only the query string changes (e.g. switching category on /quiz).
     inject(ActivatedRoute)
@@ -142,8 +156,24 @@ export class Quiz {
     this.verdict.set(null);
   }
 
-  /** Records the current card's result and moves to the next one. */
+  protected choosePlayer(id: number | null) {
+    this.selection.set(id === null ? [] : [id]);
+  }
+
+  /** Records the current card's result (and the player's attempt) and moves to the next one. */
   private advance() {
+    const card = this.current();
+    const playerId = this.playerId();
+    if (card && playerId !== null) {
+      this.playersService
+        .recordAttempt({
+          playerId,
+          cardId: card.id,
+          correct: this.verdict() ?? false,
+          mode: this.practice() ? 'practice' : 'study',
+        })
+        .subscribe({ error: () => {} }); // stats are best-effort; never block the quiz
+    }
     this.results.update((r) => [...r, this.verdict() ?? false]);
     this.index.update((i) => i + 1);
     this.resetCard();

@@ -1,0 +1,35 @@
+<h2 class="mb-4 text-xl font-semibold">Players</h2>
+
+<form (ngSubmit)="add()" class="mb-6 flex gap-2 rounded-lg border border-gray-200 bg-white p-4">
+  <input
+    name="name"
+    [(ngModel)]="name"
+    placeholder="Player name"
+    class="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none"
+  />
+  <button
+    type="submit"
+    [disabled]="!name().trim()"
+    class="shrink-0 rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    Add player
+  </button>
+</form>
+@if (error()) {
+  <p class="-mt-4 mb-4 text-sm text-red-600">{{ error() }}</p>
+}
+
+@if (players().length === 0) {
+  <p class="text-gray-500">No players yet. Add yourself and your co-owner to keep score.</p>
+} @else {
+  <ul class="space-y-2">
+    @for (player of players(); track player.id) {
+      <li class="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-4">
+        <span class="font-medium">{{ player.name }}</span>
+        <button type="button" (click)="remove(player)" class="text-sm text-red-600 hover:underline">
+          Delete
+        </button>
+      </li>
+    }
+  </ul>
+}
