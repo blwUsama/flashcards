@@ -112,6 +112,24 @@ namespace Flashcards.Api.Migrations
                     b.ToTable("Cards");
                 });
 
+            modelBuilder.Entity("Flashcards.Api.Data.CardTag", b =>
+                {
+                    b.Property<int>("CardId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TagId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CardId", "TagId");
+
+                    b.HasIndex("TagId");
+
+                    b.ToTable("CardTags");
+                });
+
             modelBuilder.Entity("Flashcards.Api.Data.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -198,6 +216,40 @@ namespace Flashcards.Api.Migrations
                     b.ToTable("Players");
                 });
 
+            modelBuilder.Entity("Flashcards.Api.Data.Tag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Tags");
+                });
+
+            modelBuilder.Entity("Flashcards.Api.Data.TagParent", b =>
+                {
+                    b.Property<int>("TagId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ParentId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("TagId", "ParentId");
+
+                    b.HasIndex("ParentId");
+
+                    b.ToTable("TagParents");
+                });
+
             modelBuilder.Entity("Flashcards.Api.Data.Attempt", b =>
                 {
                     b.HasOne("Flashcards.Api.Data.Card", null)
@@ -224,6 +276,23 @@ namespace Flashcards.Api.Migrations
                         .WithMany()
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Flashcards.Api.Data.CardTag", b =>
+                {
+                    b.HasOne("Flashcards.Api.Data.Card", null)
+                        .WithMany("CardTags")
+                        .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Flashcards.Api.Data.Tag", "Tag")
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("Flashcards.Api.Data.Category", b =>
@@ -257,6 +326,26 @@ namespace Flashcards.Api.Migrations
                         .HasForeignKey("PlayerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Flashcards.Api.Data.TagParent", b =>
+                {
+                    b.HasOne("Flashcards.Api.Data.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Flashcards.Api.Data.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Flashcards.Api.Data.Card", b =>
+                {
+                    b.Navigation("CardTags");
                 });
 
             modelBuilder.Entity("Flashcards.Api.Data.Game", b =>

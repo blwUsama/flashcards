@@ -1,3 +1,6 @@
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
+
 namespace Flashcards.Api.Data;
 
 public class Card
@@ -17,6 +20,12 @@ public class Card
     public List<string> Notes { get; set; } = [];
     /// <summary>Category the card belongs to; null = uncategorized.</summary>
     public int? CategoryId { get; set; }
+    /// <summary>Tag links, in order (load with Include(c => c.CardTags).ThenInclude(t => t.Tag)).</summary>
+    [JsonIgnore]
+    public List<CardTag> CardTags { get; set; } = [];
+    /// <summary>Tag names in order; the first is the card's main tag. Empty unless CardTags were loaded.</summary>
+    [NotMapped]
+    public List<string> Tags => CardTags.OrderBy(t => t.Position).Select(t => t.Tag?.Name).OfType<string>().ToList();
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     /// <summary>
     /// Stored (shuffled) order: a random number, so "no sort" means a mixed deck. Reassigned by POST /api/cards/reshuffle.
