@@ -64,6 +64,8 @@ def get_json(url, params=None, retries=3):
             if e.code != 429 or attempt == retries:
                 raise
             wait = int(e.headers.get("Retry-After") or 60)
+            if wait > 120:  # don't hang silently for many minutes
+                sys.exit(f"Wikimedia is rate-limiting this client: try again in about {round(wait / 60)} minutes.")
             print(f"  (rate limited by Wikimedia, waiting {wait}s...)")
             time.sleep(wait)
 
