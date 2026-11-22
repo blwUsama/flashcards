@@ -48,22 +48,37 @@ export function balance(cards: Card[], size: number | null): Card[] {
 }
 
 /**
- * Spreads categories through a session: at each step take a card from the category with the most cards left,
- * skipping the previous card's category when another one is available. Same cards, better mix.
+ * Spreads every category evenly through the session: a category with n of the N cards gets n evenly spaced
+ * slots (with random jitter), so a small category appears early and throughout — not only once the big ones
+ * run low. Then a light pass swaps cards apart where the same category would come twice in a row.
  */
 export function interleave(cards: Card[]): Card[] {
   const groups = new Map<number | null, Card[]>();
   for (const card of shuffle(cards))
     groups.set(card.categoryId, [...(groups.get(card.categoryId) ?? []), card]);
-  const result: Card[] = [];
-  let last: number | null | undefined = undefined;
-  while (result.length < cards.length) {
-    const candidates = [...groups.entries()].filter(([, list]) => list.length > 0);
-    // Most cards left first; random tie-break so equal decks alternate unpredictably.
-    candidates.sort((a, b) => b[1].length - a[1].length || Math.random() - 0.5);
-    const [key, list] = candidates.find(([k]) => k !== last) ?? candidates[0];
-    result.push(list.pop()!);
-    last = key;
+  const placed: { card: Card; key: number }[] = [];
+  for (const list of groups.values()) {
+    const n = list.length;
+    list.forEach((card, i) => placed.push({ card, key: (i + Math.random()) / n }));
+  }
+  const ordered = placed.sort((a, b) => a.key - b.key).map((p) => p.card);
+  return separateNeighbours(ordered);
+}
+
+/**
+ * Where the same category would come twice in a row, pulls the nearest later card of another category
+ * (also different from the card it lands before) into that spot. Anything left adjacent behind it is
+ * handled as the pass moves on; only an unavoidable run (one category left) stays.
+ */
+function separateNeighbours(cards: Card[]): Card[] {
+  const result = [...cards];
+  for (let i = 1; i < result.length; i++) {
+    const before = result[i - 1].categoryId;
+    if (result[i].categoryId !== before) continue;
+    const j = result.findIndex((c, k) => k > i && c.categoryId !== before && c.categoryId !== result[i].categoryId);
+    if (j < 0) continue;
+    const [moved] = result.splice(j, 1);
+    result.splice(i, 0, moved);
   }
   return result;
 }

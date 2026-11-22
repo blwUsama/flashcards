@@ -40,11 +40,27 @@ describe('session helpers', () => {
     }
   });
 
-  it('interleave: a dominant category is spread out, back-to-back only at the end', () => {
-    const mixed = interleave([...deck(1, 6, 1), ...deck(2, 2, 100)]);
-    // 6 vs 2: the 2 cards of category 2 sit between category-1 cards, not bunched together.
-    const positions = mixed.map((c, i) => (c.categoryId === 2 ? i : -1)).filter((i) => i >= 0);
-    expect(positions[1] - positions[0]).toBeGreaterThan(1);
+  it('interleave: small categories show up early and throughout, not only at the end', () => {
+    // Your real decks: 40 flags, 33 Windows storage, 30 FSLogix, 12 women, 10 people, 1 uncategorized.
+    const cards = [
+      ...deck(1, 40, 1),
+      ...deck(2, 33, 100),
+      ...deck(3, 30, 200),
+      ...deck(4, 12, 300),
+      ...deck(5, 10, 400),
+    ];
+    const firsts: number[] = [];
+    for (let run = 0; run < 200; run++) {
+      const mixed = interleave(cards);
+      firsts.push(mixed.findIndex((c) => c.categoryId === 5)); // first "People" card
+      // every quarter of the session has some people/women cards
+      for (let q = 0; q < 4; q++) {
+        const quarter = mixed.slice(q * 31, (q + 1) * 31);
+        expect(quarter.some((c) => c.categoryId === 4 || c.categoryId === 5)).toBe(true);
+      }
+    }
+    const average = firsts.reduce((a, b) => a + b, 0) / firsts.length;
+    expect(average).toBeLessThan(15); // ~12.5 expected for 10 of 125 cards; was ~75 with the old greedy rule
   });
 
   it('balance: equal share per category, even when decks differ in size', () => {
