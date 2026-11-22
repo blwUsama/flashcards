@@ -196,6 +196,9 @@
           [class]="verdict() ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'"
         >
           {{ (verdict() ? '✓ Right!' : '✗ Wrong') | t }}
+          @if (verdict() && matchKind() && matchKind() !== 'exact') {
+            <span class="font-normal">({{ matchLabel[matchKind()!] | t }})</span>
+          }
           @if (guessed(); as typed) {
             <span class="font-normal">{{ '— you answered “{typed}”' | t: { typed: typed } }}</span>
           }
@@ -278,7 +281,7 @@
           />
           <button
             type="submit"
-            [disabled]="!guess().trim()"
+            [disabled]="!guess().trim() || checking()"
             class="rounded-md bg-blue-600 px-5 py-2 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {{ 'Check' | t }}
@@ -291,6 +294,11 @@
             {{ 'Show answer' | t }}
           </button>
         </form>
+        @if (checkFailed()) {
+          <p class="mt-2 text-sm text-red-600">
+            {{ 'Could not check your answer. Try again.' | t }}
+          </p>
+        }
       }
     </div>
   }

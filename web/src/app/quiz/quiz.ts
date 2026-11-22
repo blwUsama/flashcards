@@ -5,10 +5,9 @@ import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { Category } from '../categories/category';
 import { flattenTree } from '../categories/tree';
 import { CategoriesService } from '../categories/categories.service';
-import { CardsService } from '../cards/cards.service';
+import { CardsService, MatchKind } from '../cards/cards.service';
 import { Card } from '../cards/card';
 import { QuizService, Rating } from './quiz.service';
-import { isCorrect } from './answer-match';
 import { Player } from '../players/player';
 import { PlayersService } from '../players/players.service';
 import { PlayerSelection } from '../players/player-selection';
@@ -213,12 +212,38 @@ export class Quiz {
   }
 
   /** Checks the typed answer. */
+  /** Why a right answer was accepted (shown when it wasn't an exact match). */
+  protected readonly matchKind = signal<MatchKind | null>(null);
+  protected readonly checking = signal(false);
+  protected readonly matchLabel: Record<MatchKind, string> = {
+    exact: 'exact',
+    alternative: 'alternative answer',
+    wordOrder: 'word order',
+    typo: 'small typo',
+    wrong: 'wrong',
+  };
+  protected readonly checkFailed = signal(false);
+
+  /** Checks the typed answer on the server (same matcher as online matches). */
   protected check() {
     const card = this.current();
     const guess = this.guess().trim();
-    if (!card || !guess || this.revealed()) return;
-    this.guessed.set(guess);
-    this.verdict.set(isCorrect(guess, card.answer));
+    if (!card || !guess || this.revealed() || this.checking()) return;
+    this.checking.set(true);
+    this.checkFailed.set(false);
+    this.cardsService.check(card.id, guess).subscribe({
+      next: (result) => {
+        this.checking.set(false);
+        if (this.current()?.id !== card.id) return; // moved on meanwhile
+        this.guessed.set(guess);
+        this.matchKind.set(result.correct ? result.kind : null);
+        this.verdict.set(result.correct);
+      },
+      error: () => {
+        this.checking.set(false);
+        this.checkFailed.set(true);
+      },
+    });
   }
 
   /** Reveal without guessing — counts as wrong. */
@@ -241,6 +266,8 @@ export class Quiz {
     this.guess.set('');
     this.guessed.set(null);
     this.verdict.set(null);
+    this.matchKind.set(null);
+    this.checkFailed.set(false);
   }
 
   /** Sets up a session with these cards and starts a game for the active players. */

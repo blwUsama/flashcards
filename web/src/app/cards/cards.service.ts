@@ -2,6 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Card, CardInput } from './card';
 
+export type MatchKind = 'exact' | 'alternative' | 'wordOrder' | 'typo' | 'wrong';
+
+export interface CheckResult {
+  correct: boolean;
+  kind: MatchKind;
+  answer: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CardsService {
   private readonly http = inject(HttpClient);
@@ -15,6 +23,11 @@ export class CardsService {
 
   create(input: CardInput) {
     return this.http.post<Card>(this.url, input);
+  }
+
+  /** Judges a typed guess on the server (shared matcher for every quiz mode). */
+  check(id: number, guess: string) {
+    return this.http.post<CheckResult>(`${this.url}/${id}/check`, { guess });
   }
 
   update(id: number, input: CardInput) {

@@ -67,6 +67,10 @@ const RO: Record<string, string> = {
   'No cards here yet.': 'Încă nu sunt carduri aici.',
   'Add some cards': 'Adaugă carduri',
   All: 'Toate',
+  'alternative answer': 'răspuns alternativ',
+  'word order': 'altă ordine a cuvintelor',
+  'small typo': 'mică greșeală de tastare',
+  'Could not check your answer. Try again.': 'Nu s-a putut verifica răspunsul. Încearcă din nou.',
 };
 
 const DICTIONARIES: Record<Lang, Record<string, string>> = { en: {}, ro: RO };

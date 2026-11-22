@@ -190,6 +190,11 @@ describe('Quiz', () => {
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    // Answer the server check the way the API would for makeCard's answers ("A<id>").
+    const req = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/check'));
+    const id = req.request.url.split('/').at(-2);
+    const correct = text.trim().toLowerCase() === `a${id}`;
+    req.flush({ correct, kind: correct ? 'exact' : 'wrong', answer: `A${id}` });
     await fixture.whenStable();
   }
 
@@ -480,5 +485,20 @@ describe('Quiz', () => {
     http.expectOne('/api/quiz/due').flush(makeCards(12));
     await fixture.whenStable();
     expect(el.textContent).toContain('Card 1 of 12');
+  });
+
+  it('shows why a loose answer was accepted', async () => {
+    const { fixture, el } = await render(makeCards(1));
+    const input = el.querySelector('input[name="guess"]') as HTMLInputElement;
+    input.value = 'a 1';
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    const req = http.expectOne('/api/cards/1/check');
+    expect(req.request.body).toEqual({ guess: 'a 1' });
+    req.flush({ correct: true, kind: 'typo', answer: 'A1' });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('✓ Right!');
+    expect(el.textContent).toContain('(small typo)');
   });
 });
