@@ -6,6 +6,20 @@
 </h2>
 
 <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-gray-600">
+  <label for="category">Category</label>
+  <select
+    id="category"
+    name="category"
+    [ngModel]="categoryId()"
+    (ngModelChange)="chooseCategory($event)"
+    class="rounded-md border border-gray-300 bg-white px-2 py-1"
+  >
+    <option [ngValue]="null">All categories</option>
+    @for (option of categoryOptions(); track option.id) {
+      <option [ngValue]="option.id">{{ option.label }}</option>
+    }
+  </select>
+  <span class="text-gray-300">|</span>
   <label for="player">Playing as</label>
   <select
     id="player"

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Card } from '../cards/card';
 import { makeCard } from '../cards/testing';
@@ -27,6 +27,8 @@ describe('Quiz', () => {
   });
 
   afterEach(() => {
+    // Every quiz loads the category list for its picker; tests that don't care just answer it.
+    http.match('/api/categories').forEach((r) => r.flush([]));
     http.verify();
     localStorage.clear();
   });
@@ -334,5 +336,34 @@ describe('Quiz', () => {
 
     expect((el.querySelector('input[name="guess"]') as HTMLInputElement).value).toBe('half typed');
     expect(el.querySelector('.text-2xl')!.textContent).toBe(question);
+  });
+
+  it('category picker switches category and keeps the mode', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/quiz?mode=practice', Quiz);
+    http.expectOne('/api/players').flush([]);
+    http.expectOne('/api/categories').flush([
+      { id: 1, name: 'People in history', parentId: null, cardCount: 22, dueCount: 0 },
+      { id: 2, name: 'Women in history', parentId: 1, cardCount: 12, dueCount: 0 },
+    ]);
+    http.expectOne('/api/cards').flush(makeCards(1));
+    await harness.fixture.whenStable();
+    const el = harness.routeNativeElement!;
+    const select = el.querySelector('select#category') as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual([
+      'All categories',
+      'People in history',
+      'Women in history',
+    ]);
+
+    select.value = [...select.options].find((o) => o.textContent!.includes('Women'))!.value;
+    select.dispatchEvent(new Event('change'));
+    await harness.fixture.whenStable();
+    http
+      .expectOne((r) => r.url === '/api/cards' && r.params.get('categoryId') === '2')
+      .flush(makeCards(1));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/quiz?category=2&mode=practice');
+    expect(el.querySelector('h2')!.textContent).toContain('Women in history');
   });
 });

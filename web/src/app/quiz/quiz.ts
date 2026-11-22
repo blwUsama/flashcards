@@ -1,7 +1,9 @@
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, ParamMap, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { Category } from '../categories/category';
+import { flattenTree } from '../categories/tree';
 import { CategoriesService } from '../categories/categories.service';
 import { CardsService } from '../cards/cards.service';
 import { Card } from '../cards/card';
@@ -75,7 +77,18 @@ export class Quiz {
 
   /** Category being studied (from ?category=), null = all categories. */
   protected readonly categoryId = signal<number | null>(null);
-  protected readonly categoryName = signal<string | null>(null);
+  /** All categories, for the picker (tree order, indented). */
+  protected readonly categories = signal<Category[]>([]);
+  protected readonly categoryOptions = computed(() =>
+    flattenTree(this.categories()).map((row) => ({
+      id: row.category.id,
+      label: '\u00a0\u00a0\u00a0'.repeat(row.depth) + row.category.name,
+    })),
+  );
+  protected readonly categoryName = computed(
+    () => this.categories().find((c) => c.id === this.categoryId())?.name ?? null,
+  );
+  private readonly router = inject(Router);
 
   protected readonly ratings: { value: Rating; label: string; classes: string }[] = [
     { value: 'forgot', label: 'Forgot', classes: 'bg-red-600 hover:bg-red-700' },
@@ -113,6 +126,10 @@ export class Quiz {
   constructor() {
     // Focus the answer box whenever a new card shows it.
     effect(() => this.guessInput()?.nativeElement.focus());
+    this.categoriesService.list().subscribe({
+      next: (categories) => this.categories.set(categories),
+      error: () => {},
+    });
     const route = inject(ActivatedRoute);
     const destroyed = takeUntilDestroyed<ParamMap>();
 
@@ -126,7 +143,6 @@ export class Quiz {
           const id = Number(params.get('category'));
           this.categoryId.set(Number.isInteger(id) && id > 0 ? id : null);
           this.practice.set(params.get('mode') === 'practice');
-          this.loadCategoryName();
           this.start();
         }),
     });
@@ -155,13 +171,11 @@ export class Quiz {
     });
   }
 
-  private loadCategoryName() {
-    const id = this.categoryId();
-    this.categoryName.set(null);
-    if (id === null) return;
-    this.categoriesService
-      .list()
-      .subscribe((list) => this.categoryName.set(list.find((c) => c.id === id)?.name ?? null));
+  /** Switch category from the quiz page (keeps study/practice mode). */
+  protected chooseCategory(id: number | null) {
+    this.router.navigate(['/quiz'], {
+      queryParams: { category: id, mode: this.practice() ? 'practice' : null },
+    });
   }
 
   /** Checks the typed answer. */
