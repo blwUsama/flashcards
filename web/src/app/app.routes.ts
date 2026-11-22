@@ -5,12 +5,12 @@ import { Quiz } from './quiz/quiz';
 import { PlayersPage } from './players/players-page';
 import { StatsPage } from './stats/stats-page';
 import { OnlinePage } from './online/online-page';
-import { TagsPage } from './tags/tags-page';
 
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'cards', component: CardList },
-  { path: 'tags', component: TagsPage },
+  // Loaded on demand: only needed when managing tags, keeps the first load small.
+  { path: 'tags', loadComponent: () => import('./tags/tags-page').then((m) => m.TagsPage) },
   { path: 'quiz', component: Quiz },
   { path: 'players', component: PlayersPage },
   { path: 'stats', component: StatsPage },
