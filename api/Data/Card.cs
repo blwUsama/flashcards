@@ -7,6 +7,8 @@ public class Card
     public required string Answer { get; set; }
     /// <summary>Optional question image, e.g. "/api/images/abc.png". Question text may be empty when set.</summary>
     public string? ImagePath { get; set; }
+    /// <summary>Extra question images after ImagePath (the quiz can switch between or cycle through them).</summary>
+    public List<string> MoreImagePaths { get; set; } = [];
     /// <summary>Attribution for the image (author, license, source), required for freely licensed photos.</summary>
     public string? ImageCredit { get; set; }
     /// <summary>Optional link to learn more (shown with the answer). http(s) only.</summary>

@@ -13,13 +13,14 @@ import { Player } from '../players/player';
 import { PlayersService } from '../players/players.service';
 import { PlayerSelection } from '../players/player-selection';
 import { GamesService } from './games.service';
+import { ImageCarousel } from '../images/image-carousel';
 
 /** Max cards per study session (practice mode has no limit). */
 export const SESSION_SIZE = 10;
 
 @Component({
   selector: 'app-quiz',
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, ImageCarousel],
   templateUrl: './quiz.html',
 })
 export class Quiz {
@@ -117,6 +118,11 @@ export class Quiz {
   protected readonly saveFailed = signal(false);
 
   protected readonly current = computed(() => this.session()[this.index()] ?? null);
+  /** All images of the current card: the main one first, then the extra ones. */
+  protected readonly currentImages = computed(() => {
+    const card = this.current();
+    return card?.imagePath ? [card.imagePath, ...(card.moreImagePaths ?? [])] : [];
+  });
   protected readonly done = computed(
     () => this.session().length > 0 && this.index() >= this.session().length,
   );

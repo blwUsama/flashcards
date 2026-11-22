@@ -6,6 +6,8 @@ export interface Card {
   imagePath: string | null;
   /** Author/license of the image, if it needs attribution. */
   imageCredit?: string | null;
+  /** Extra question images after imagePath. */
+  moreImagePaths?: string[];
   /** Optional "More info" link shown with the answer. */
   infoUrl?: string | null;
   /** Extra notes shown with the answer. */
@@ -26,4 +28,5 @@ export interface CardInput {
   categoryId: number | null;
   infoUrl: string | null;
   notes: string[];
+  moreImagePaths: string[];
 }

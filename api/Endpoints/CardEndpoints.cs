@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Flashcards.Api.Endpoints;
 
 public record CardInput(string? Question, string? Answer, string? ImagePath = null, int? CategoryId = null,
-    string? ImageCredit = null, string? InfoUrl = null, List<string>? Notes = null);
+    string? ImageCredit = null, string? InfoUrl = null, List<string>? Notes = null, List<string>? MoreImagePaths = null);
 
 public record ReviewInput(Rating? Rating);
 
@@ -40,6 +40,7 @@ public static class CardEndpoints
                 ImageCredit = NullIfBlank(input.ImageCredit),
                 InfoUrl = NullIfBlank(input.InfoUrl),
                 Notes = CleanNotes(input.Notes),
+                MoreImagePaths = CleanNotes(input.MoreImagePaths),
             };
             db.Cards.Add(card);
             await db.SaveChangesAsync();
@@ -60,6 +61,7 @@ public static class CardEndpoints
             if (input.ImageCredit is not null) card.ImageCredit = NullIfBlank(input.ImageCredit);
             card.InfoUrl = NullIfBlank(input.InfoUrl);
             if (input.Notes is not null) card.Notes = CleanNotes(input.Notes); // null = keep existing notes
+            if (input.MoreImagePaths is not null) card.MoreImagePaths = CleanNotes(input.MoreImagePaths);
             await db.SaveChangesAsync();
             return Results.Ok(card);
         });
@@ -104,6 +106,8 @@ public static class CardEndpoints
             errors["question"] = ["Question text or an image is required."];
         if (imagePath is not null && !imagePath.StartsWith("/api/images/"))
             errors["imagePath"] = ["Image must be uploaded through /api/images."];
+        if (input.MoreImagePaths?.Any(p => !string.IsNullOrWhiteSpace(p) && !p.Trim().StartsWith("/api/images/")) == true)
+            errors["moreImagePaths"] = ["Images must be uploaded through /api/images."];
         if (string.IsNullOrWhiteSpace(input.Answer)) errors["answer"] = ["Answer is required."];
         if (NullIfBlank(input.InfoUrl) is { } url &&
             !(Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == "http" || uri.Scheme == "https")))

@@ -62,6 +62,7 @@ describe('CardList', () => {
       categoryId: null,
       infoUrl: null,
       notes: [],
+      moreImagePaths: [],
     });
     req.flush(makeCard({ id: 1, question: 'New Q', answer: 'New A' }));
     await fixture.whenStable();
@@ -98,6 +99,7 @@ describe('CardList', () => {
       categoryId: null,
       infoUrl: null,
       notes: [],
+      moreImagePaths: [],
     });
     req.flush(makeCard({ id: 1, question: 'Old Q', answer: 'New A' }));
     await fixture.whenStable();
@@ -145,6 +147,7 @@ describe('CardList', () => {
       categoryId: null,
       infoUrl: null,
       notes: [],
+      moreImagePaths: [],
     });
     req.flush(makeCard({ id: 1, question: '', imagePath: '/api/images/a.png' }));
   });

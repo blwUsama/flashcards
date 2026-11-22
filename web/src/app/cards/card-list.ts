@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ImagePicker } from '../images/image-picker';
 import { NotesEditor } from '../notes/notes-editor';
+import { MoreImages } from '../images/more-images';
 import { Category } from '../categories/category';
 import { CategoriesService } from '../categories/categories.service';
 import { flattenTree } from '../categories/tree';
@@ -10,7 +11,7 @@ import { CardsService } from './cards.service';
 
 @Component({
   selector: 'app-card-list',
-  imports: [FormsModule, ImagePicker, NotesEditor],
+  imports: [FormsModule, ImagePicker, NotesEditor, MoreImages],
   templateUrl: './card-list.html',
 })
 export class CardList {
@@ -40,6 +41,7 @@ export class CardList {
   protected readonly categoryId = signal<number | null>(null);
   protected readonly infoUrl = signal('');
   protected readonly notes = signal<string[]>([]);
+  protected readonly moreImages = signal<string[]>([]);
   protected readonly saving = signal(false);
   protected readonly saveFailed = signal(false);
   protected readonly canAdd = computed(
@@ -55,6 +57,7 @@ export class CardList {
   protected readonly editCategoryId = signal<number | null>(null);
   protected readonly editInfoUrl = signal('');
   protected readonly editNotes = signal<string[]>([]);
+  protected readonly editMoreImages = signal<string[]>([]);
   protected readonly canSaveEdit = computed(
     () => (!!this.editQuestion().trim() || !!this.editImagePath()) && !!this.editAnswer().trim(),
   );
@@ -82,6 +85,7 @@ export class CardList {
         categoryId: this.categoryId(),
         infoUrl: this.infoUrl().trim() || null,
         notes: cleanNotes(this.notes()),
+        moreImagePaths: this.moreImages(),
       })
       .subscribe({
         next: (card) => {
@@ -91,6 +95,7 @@ export class CardList {
           this.imagePath.set(null);
           this.infoUrl.set('');
           this.notes.set([]);
+          this.moreImages.set([]);
           this.saving.set(false);
         },
         error: () => {
@@ -108,6 +113,7 @@ export class CardList {
     this.editCategoryId.set(card.categoryId);
     this.editInfoUrl.set(card.infoUrl ?? '');
     this.editNotes.set([...(card.notes ?? [])]);
+    this.editMoreImages.set([...(card.moreImagePaths ?? [])]);
     this.listError.set(null);
   }
 
@@ -125,6 +131,7 @@ export class CardList {
         categoryId: this.editCategoryId(),
         infoUrl: this.editInfoUrl().trim() || null,
         notes: cleanNotes(this.editNotes()),
+        moreImagePaths: this.editMoreImages(),
       })
       .subscribe({
         next: (updated) => {
