@@ -71,7 +71,10 @@ Already covered: 2-player guessing + scoreboard (46), turns decided from the pla
 Two devices, one match: a 6-letter code to join, live card / turn / scoreboard on both screens.
 
 60. `docs: Phase 10 plan` — this section
-61. `API: answer matcher in C# + tests` — same rules as the web matcher, so the server can judge answers
+61. `API: answer canonicalization + matcher + tests` — NFKC, accents, number words (EN/RO), ordinals,
+    leading articles, light lemmatization (plurals, Romanian articles), word order, typos, alternatives
+61b. `API: POST /api/cards/{id}/check` — judge a guess on the server, returns right/wrong and why
+61c. `web: quiz checks answers on the server` — one matcher for every mode (the TypeScript copy goes)
 62. `API: SignalR match hub` — real-time endpoint `/hubs/match`, proxied with WebSockets in dev
 63. `API: match rooms` — create (code), join, leave, live lobby state; kept in memory
 64. `API: match play` — server deals the cards, only the turn player answers, server checks, reveals to both,
