@@ -72,7 +72,7 @@ describe('Quiz', () => {
     }
 
     expect(el.textContent).toContain('Done!');
-    expect(el.textContent).toContain('You reviewed 2 cards.');
+    expect(el.textContent).toContain('You got 0 of 2 right.');
 
     await click('Study again');
     http.expectOne('/api/quiz/due').flush([]);
@@ -167,6 +167,57 @@ describe('Quiz', () => {
     await click('Next'); // unrated: no request (verified in afterEach)
     await click('Show answer');
     await click('Next');
-    expect(el.textContent).toContain('You practiced 2 cards.');
+    expect(el.textContent).toContain('You got 0 of 2 right.');
+  });
+
+  async function typeAnswer(
+    el: HTMLElement,
+    fixture: { whenStable(): Promise<unknown> },
+    text: string,
+  ) {
+    const input = el.querySelector('input[name="guess"]') as HTMLInputElement;
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+  }
+
+  it('checks a typed answer: right', async () => {
+    const { fixture, el } = await render(makeCards(1));
+    await typeAnswer(el, fixture, ' a1 ');
+    expect(el.textContent).toContain('✓ Right!');
+    expect(el.textContent).toContain('A1');
+  });
+
+  it('checks a typed answer: wrong, and can be overridden', async () => {
+    const { fixture, el, click } = await render(makeCards(1));
+    await typeAnswer(el, fixture, 'something else');
+    expect(el.textContent).toContain('✗ Wrong');
+    expect(el.textContent).toContain('you answered “something else”');
+    await click('I was right, count it');
+    expect(el.textContent).toContain('✓ Right!');
+  });
+
+  it('counts right answers and shows the score at the end (practice)', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/quiz?mode=practice', Quiz);
+    const cards = makeCards(2);
+    http.expectOne('/api/cards').flush(cards);
+    await harness.fixture.whenStable();
+    const el = harness.routeNativeElement!;
+    const answerOf = () =>
+      cards.find((c) => c.question === el.querySelector('.text-2xl')!.textContent!.trim())!.answer;
+    const clickNext = async () => {
+      [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Next')!.click();
+      await harness.fixture.whenStable();
+    };
+
+    await typeAnswer(el, harness.fixture, answerOf()); // right
+    await clickNext();
+    expect(el.textContent).toContain('1 right so far');
+    await typeAnswer(el, harness.fixture, 'nope'); // wrong
+    await clickNext();
+    expect(el.textContent).toContain('You got 1 of 2 right.');
   });
 });

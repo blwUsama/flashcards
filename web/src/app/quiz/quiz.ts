@@ -1,17 +1,19 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CategoriesService } from '../categories/categories.service';
 import { CardsService } from '../cards/cards.service';
 import { Card } from '../cards/card';
 import { QuizService, Rating } from './quiz.service';
+import { isCorrect } from './answer-match';
 
 /** Max cards per study session (practice mode has no limit). */
 export const SESSION_SIZE = 10;
 
 @Component({
   selector: 'app-quiz',
-  imports: [RouterLink],
+  imports: [RouterLink, FormsModule],
   templateUrl: './quiz.html',
 })
 export class Quiz {
@@ -42,7 +44,16 @@ export class Quiz {
   /** Cards in this session, in the order they'll be asked. */
   protected readonly session = signal<Card[]>([]);
   protected readonly index = signal(0);
-  protected readonly revealed = signal(false);
+
+  // Current card: the typed guess, what was submitted, and whether it was right (null = not answered yet).
+  protected readonly guess = signal('');
+  protected readonly guessed = signal<string | null>(null);
+  protected readonly verdict = signal<boolean | null>(null);
+  protected readonly revealed = computed(() => this.verdict() !== null);
+
+  /** Right/wrong for each card answered so far in this session. */
+  protected readonly results = signal<boolean[]>([]);
+  protected readonly correctCount = computed(() => this.results().filter(Boolean).length);
   protected readonly saving = signal(false);
   protected readonly saveFailed = signal(false);
 
@@ -51,7 +62,12 @@ export class Quiz {
     () => this.session().length > 0 && this.index() >= this.session().length,
   );
 
+  private readonly guessInput = viewChild<ElementRef<HTMLInputElement>>('guessInput');
+
   constructor() {
+    // Focus the answer box whenever a new card shows it.
+    effect(() => this.guessInput()?.nativeElement.focus());
+
     // Re-runs when only the query string changes (e.g. switching category on /quiz).
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed())
@@ -75,7 +91,8 @@ export class Quiz {
       next: (cards) => {
         this.session.set(shuffle(this.practice() ? cards : cards.slice(0, SESSION_SIZE)));
         this.index.set(0);
-        this.revealed.set(false);
+        this.results.set([]);
+        this.resetCard();
         this.loading.set(false);
       },
       error: () => {
@@ -94,8 +111,42 @@ export class Quiz {
       .subscribe((list) => this.categoryName.set(list.find((c) => c.id === id)?.name ?? null));
   }
 
-  protected reveal() {
-    this.revealed.set(true);
+  /** Checks the typed answer. */
+  protected check() {
+    const card = this.current();
+    const guess = this.guess().trim();
+    if (!card || !guess || this.revealed()) return;
+    this.guessed.set(guess);
+    this.verdict.set(isCorrect(guess, card.answer));
+  }
+
+  /** Reveal without guessing — counts as wrong. */
+  protected giveUp() {
+    this.guessed.set(null);
+    this.verdict.set(false);
+  }
+
+  /** The rating to highlight after checking: Good if right, Forgot if wrong. */
+  protected readonly suggestedRating = computed<Rating | null>(() =>
+    this.verdict() === null ? null : this.verdict() ? 'good' : 'forgot',
+  );
+
+  /** Override when the checker was too strict (e.g. a synonym). */
+  protected countAsRight() {
+    this.verdict.set(true);
+  }
+
+  private resetCard() {
+    this.guess.set('');
+    this.guessed.set(null);
+    this.verdict.set(null);
+  }
+
+  /** Records the current card's result and moves to the next one. */
+  private advance() {
+    this.results.update((r) => [...r, this.verdict() ?? false]);
+    this.index.update((i) => i + 1);
+    this.resetCard();
   }
 
   /** Go through the same cards again (reshuffled), unrated, so the schedule isn't touched. */
@@ -103,13 +154,13 @@ export class Quiz {
     this.practice.set(true);
     this.session.update((cards) => shuffle(cards));
     this.index.set(0);
-    this.revealed.set(false);
+    this.results.set([]);
+    this.resetCard();
   }
 
   /** Practice mode: move on without rating. */
   protected next() {
-    this.index.update((i) => i + 1);
-    this.revealed.set(false);
+    this.advance();
   }
 
   protected rate(rating: Rating) {
@@ -120,8 +171,7 @@ export class Quiz {
     this.quizService.review(card.id, rating).subscribe({
       next: () => {
         this.saving.set(false);
-        this.index.update((i) => i + 1);
-        this.revealed.set(false);
+        this.advance();
       },
       error: () => {
         this.saving.set(false);
