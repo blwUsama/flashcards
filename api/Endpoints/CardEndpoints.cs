@@ -1,3 +1,4 @@
+using Flashcards.Api.Answers;
 using Flashcards.Api.Data;
 using Flashcards.Api.Scheduling;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +9,11 @@ public record CardInput(string? Question, string? Answer, string? ImagePath = nu
     string? ImageCredit = null, string? InfoUrl = null, List<string>? Notes = null, List<string>? MoreImagePaths = null);
 
 public record ReviewInput(Rating? Rating);
+
+public record CheckInput(string? Guess);
+
+/// <summary>Result of checking a guess: right/wrong, why, and the card's answer to reveal.</summary>
+public record CheckResult(bool Correct, MatchKind Kind, string Answer);
 
 public static class CardEndpoints
 {
@@ -70,6 +76,15 @@ public static class CardEndpoints
         {
             var deleted = await db.Cards.Where(c => c.Id == id).ExecuteDeleteAsync();
             return deleted > 0 ? Results.NoContent() : Results.NotFound();
+        });
+
+        // Judge a typed guess with the shared answer matcher (same rules in every quiz mode).
+        cards.MapPost("/{id:int}/check", async (int id, CheckInput input, AppDbContext db) =>
+        {
+            var card = await db.Cards.FindAsync(id);
+            if (card is null) return Results.NotFound();
+            var result = AnswerMatcher.Match(input.Guess ?? "", card.Answer);
+            return Results.Ok(new CheckResult(result.Correct, result.Kind, card.Answer));
         });
 
         // Record how well the card was remembered and schedule its next review (SM-2).

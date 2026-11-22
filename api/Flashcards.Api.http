@@ -60,3 +60,10 @@ Content-Type: application/json
 { "name": "Birds" }
 
 ###
+
+POST {{host}}/api/cards/1/check
+Content-Type: application/json
+
+{ "guess": "bucuresti" }
+
+###
