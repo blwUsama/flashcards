@@ -28,3 +28,6 @@ i think the cards might not be properly shuffled because seeing all categories i
 
 images should be added via clipboard too, not only drag and drop or upload
 
+u should see match stats and general stats at the end of each deck.
+
+    

@@ -23,7 +23,17 @@ var app = builder.Build();
 // Create the database / apply pending migrations on startup (fine for a local, single-user app).
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.Migrate();
+    // A brand-new database gets the starter decks from decks/*.json (Famous people, IT administration, ...).
+    if (app.Configuration.GetValue("Seed:Enabled", true))
+    {
+        var root = app.Environment.ContentRootPath;
+        await DeckSeeder.SeedIfEmptyAsync(db,
+            Path.GetFullPath(Path.Combine(root, app.Configuration["Seed:DecksPath"] ?? "../decks")),
+            Path.Combine(root, app.Configuration["Uploads:Path"] ?? "uploads"),
+            app.Logger);
+    }
 }
 
 if (app.Environment.IsDevelopment())
