@@ -80,8 +80,11 @@ Each image becomes a "Who is this?" card whose answer is the sub-folder name. Sa
 
 ## Starter decks
 
-Four decks of 20 cards, tagged into one graph (continents under Geography, eras under History). A fresh database
-loads them automatically; into an existing one:
+A fresh install seeds itself: when the API starts with an empty database (no cards, no tags) it imports every
+`decks/*.json` (Famous people with portraits, IT administration: Windows storage + FSLogix, countries, flags,
+history facts). It never runs again once the database has cards or tags. Turn it off with `Seed:Enabled=false`.
+
+To add them to an existing database instead — four decks of 20 cards, tagged into one graph (continents under Geography, eras under History):
 
 ```
 python3 scripts/import_deck.py decks/countries.json decks/flags.json decks/history-facts.json decks/famous-people.json
