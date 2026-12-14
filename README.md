@@ -89,6 +89,13 @@ python3 scripts/import_deck.py decks/countries.json decks/flags.json decks/histo
 
 Then study e.g. `Europe` (countries, flags and history facts), `Romania`, `20th century` or `Women in history`.
 
+**Azure Virtual Desktop** (`decks/avd.json`, 34 cards) covers architecture, host pools, access, clients, profiles and
+scaling. **AVD connectivity** (`decks/avd-connectivity.json`, 68 cards) sits under it, so studying
+`Azure Virtual Desktop` includes it: connection flow (Entra ID, feed, Azure Front Door, gateway, broker, reverse
+connect), DS Shortpath (UDP, STUN/TURN/ICE, ports and ranges), required endpoints, proxies, Private Link and
+troubleshooting. Each topic has its own tag (e.g. `DS Shortpath (UDP)`), and every card links to the Microsoft Learn
+page it comes from. Facts checked against Microsoft Learn in December 2026 (RDP is now branded Direct Stream).
+
 ## Import a JSON deck
 
 ```
