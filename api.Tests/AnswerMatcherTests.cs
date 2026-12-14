@@ -76,6 +76,20 @@ public class AnswerMatcherTests
     }
 
     [Fact]
+    public void A_slash_between_digits_is_part_of_the_answer()
+    {
+        // CIDR ranges and fractions aren't options: "51.5.0.0/16" must not become "51.5.0.0" or "16".
+        Assert.True(AnswerMatcher.IsCorrect("51.5.0.0/16", "51.5.0.0/16"));
+        Assert.False(AnswerMatcher.IsCorrect("16", "51.5.0.0/16"));
+        Assert.False(AnswerMatcher.IsCorrect("51.5.0.0", "51.5.0.0/16"));
+        Assert.True(AnswerMatcher.IsCorrect("1/2", "1/2"));
+        // A "/" next to letters still separates options, and the whole answer as written always counts.
+        Assert.True(AnswerMatcher.IsCorrect("UDP", "TCP/UDP"));
+        Assert.True(AnswerMatcher.IsCorrect("TCP/UDP", "TCP/UDP"));
+        Assert.True(AnswerMatcher.IsCorrect("VHD / VHDX", "VHD / VHDX"));
+    }
+
+    [Fact]
     public void Empty_guess_is_wrong()
     {
         Assert.False(AnswerMatcher.IsCorrect("", "Logan"));

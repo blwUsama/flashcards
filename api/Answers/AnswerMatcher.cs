@@ -97,11 +97,14 @@ public static partial class AnswerMatcher
 
     // ---- Matching -------------------------------------------------------------------------------------------------
 
-    /// <summary>All acceptable forms of an answer: "/"-separated options, with and without (parentheses).</summary>
+    /// <summary>
+    /// All acceptable forms of an answer: the answer as written, its "/"-separated options, each with and without
+    /// (parentheses). A "/" between two digits is part of the answer, not a separator: "51.5.0.0/16", "1/2".
+    /// </summary>
     public static List<string> AcceptedAnswers(string answer)
     {
-        var forms = new List<string>();
-        foreach (var raw in answer.Split('/'))
+        var forms = new List<string> { answer.Trim() };
+        foreach (var raw in OptionSeparator().Split(answer))
         {
             var option = raw.Trim();
             if (option.Length == 0) continue;
@@ -184,4 +187,6 @@ public static partial class AnswerMatcher
     [GeneratedRegex(@"\b(\d+)(st|nd|rd|th)\b")] private static partial Regex OrdinalRegex();
     [GeneratedRegex(@"[^\p{L}\p{N}]+")] private static partial Regex NonWordRegex();
     [GeneratedRegex(@"\(([^)]*)\)")] private static partial Regex ParensRegex();
+    /// <summary>A "/" that separates options: any "/" except one with a digit on both sides (CIDR, fractions).</summary>
+    [GeneratedRegex(@"(?<!\d)/|/(?!\d)")] private static partial Regex OptionSeparator();
 }
