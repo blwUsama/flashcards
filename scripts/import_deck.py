@@ -16,11 +16,17 @@ Deck format (decks/*.json):
           "moreImages": ["../media/..."],                # optional: extra images, same rule
           "imageCredit": "Author, license" },            # optional
         ...
+      ],
+      "glossary": [                          # optional: short definitions of terms the questions use
+        { "term": "Host pool", "aliases": ["host pools"],      # aliases: other spellings (optional)
+          "definition": "...", "infoUrl": "https://..." },     # infoUrl optional
+        ...
       ]
     }
 
 A card needs an answer and a question, an image, or both. Tags are created as needed. Answers can list alternatives with "/" or "(...)" — the quiz accepts any of them.
-Re-running is safe: cards with the same question and answer already under the main tag are skipped.
+Re-running is safe: cards with the same question and answer already under the main tag are skipped, and so are
+glossary terms already in the glossary (so definitions edited in the app are kept).
 
 Usage (API running):
     python3 scripts/import_deck.py decks/countries.json [--api http://localhost:5072]
@@ -74,7 +80,9 @@ def import_deck(api, path):
             "imageCredit": card.get("imageCredit"),
         })
         added += 1
-    print(f"{main_tag}: {added} added, {len(cards) - added} already there.")
+    terms = api.add_glossary(deck.get("glossary"))
+    print(f"{main_tag}: {added} added, {len(cards) - added} already there"
+          + (f"; {terms} glossary term(s) added." if deck.get("glossary") else "."))
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import { Card } from '../cards/card';
 import { makeCard } from '../cards/testing';
 import { Player } from '../players/player';
 import { Quiz, SESSION_SIZE } from './quiz';
+import { GlossaryTerm } from '../glossary/glossary';
 
 describe('Quiz', () => {
   let http: HttpTestingController;
@@ -29,6 +30,7 @@ describe('Quiz', () => {
   afterEach(() => {
     // Every quiz loads the tag list for its picker; tests that don't care just answer it.
     http.match('/api/tags').forEach((r) => r.flush([]));
+    http.match('/api/glossary').forEach((r) => r.flush([]));
     http.verify();
     localStorage.clear();
   });
@@ -180,6 +182,65 @@ describe('Quiz', () => {
     await fixture.whenStable();
   }
 
+  describe('glossary terms', () => {
+    const hostPool: GlossaryTerm = {
+      id: 1,
+      term: 'Host pool',
+      aliases: ['host pools'],
+      definition: 'A group of identical session host VMs.',
+      infoUrl: 'https://learn.microsoft.com/azure/virtual-desktop/terminology',
+    };
+
+    async function renderWithTerms() {
+      localStorage.setItem('flashcards.playerIds', JSON.stringify([7]));
+      const card = makeCard({ id: 1, question: 'How many host pools can one workspace show?' });
+      const rendered = await render([card], [{ id: 7, name: 'Petru', createdAt: '' }]);
+      http.expectOne('/api/glossary').flush([hostPool]);
+      http.expectOne('/api/games').flush({ id: 3 });
+      await rendered.fixture.whenStable();
+      return rendered;
+    }
+
+    it('underlines a term in the question; opening it before answering is a hint', async () => {
+      const { fixture, el } = await renderWithTerms();
+      const term = el.querySelector<HTMLButtonElement>('#question button.term')!;
+      expect(term.textContent).toBe('host pools');
+      expect(el.querySelector('#question')!.textContent).toBe(
+        'How many host pools can one workspace show?',
+      );
+      expect(el.querySelector('#definition')).toBeNull();
+
+      term.click();
+      await fixture.whenStable();
+      expect(el.querySelector('#definition')!.textContent).toContain(hostPool.definition);
+      expect(el.querySelector('#definition a')!.getAttribute('href')).toBe(hostPool.infoUrl);
+      expect(el.querySelector('#hintUsed')).not.toBeNull();
+
+      // Right with a hint: Hard is suggested, and the attempt is marked.
+      await typeAnswer(el, fixture, 'A1');
+      const hard = [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Hard')!;
+      expect(hard.classList).toContain('ring-4');
+      hard.click();
+      http.expectOne('/api/cards/1/review').flush(makeCard({ id: 1 }));
+      expect(http.expectOne('/api/attempts').request.body).toMatchObject({
+        correct: true,
+        hinted: true,
+      });
+      http.expectOne('/api/games/3/finish').flush({}); // that was the last card
+    });
+
+    it('opening a term after answering is not a hint', async () => {
+      const { fixture, el } = await renderWithTerms();
+      await typeAnswer(el, fixture, 'A1');
+      el.querySelector<HTMLButtonElement>('#question button.term')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('#definition')).not.toBeNull();
+      expect(el.querySelector('#hintUsed')).toBeNull();
+      const good = [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Good')!;
+      expect(good.classList).toContain('ring-4');
+    });
+  });
+
   it('checks a typed answer: right', async () => {
     const { fixture, el } = await render(makeCards(1));
     await typeAnswer(el, fixture, ' a1 ');
@@ -242,6 +303,7 @@ describe('Quiz', () => {
       correct: true,
       mode: 'study',
       gameId: 3,
+      hinted: false,
     });
     attempt.flush({});
     http.expectOne('/api/games/3/finish').flush({});

@@ -11,16 +11,18 @@ public record DeckCard(string? Question, string? Answer, List<string>? Tags = nu
 /// <summary>
 /// A deck file, the same format scripts/import_deck.py reads: a main tag ("tag", or "category" in older decks),
 /// its parents ("parents", or "parent"), extra tags on every card, more tag links (tag → its parents, a name or a
-/// list), and the cards. "seed": false keeps a deck out of the first-run seed (e.g. the example deck).
+/// list), the cards, and glossary entries for terms its questions use. "seed": false keeps a deck out of the first-run
+/// seed (e.g. the example deck).
 /// </summary>
 public record DeckFile(string? Tag = null, string? Category = null, List<string>? Parents = null, string? Parent = null,
-    List<string>? Tags = null, Dictionary<string, JsonElement>? Links = null, bool? Seed = null, List<DeckCard>? Cards = null)
+    List<string>? Tags = null, Dictionary<string, JsonElement>? Links = null, bool? Seed = null, List<DeckCard>? Cards = null,
+    List<GlossaryInput>? Glossary = null)
 {
     public string? MainTag => Tag ?? Category;
     public List<string> AllParents => Parents ?? (Parent is null ? [] : [Parent]);
 }
 
-public record SeedResult(bool Seeded, int Decks, int Cards, List<string> Problems);
+public record SeedResult(bool Seeded, int Decks, int Cards, List<string> Problems, int Terms = 0);
 
 /// <summary>
 /// Fills an empty database from the deck files in git, so every fresh install starts with the same cards without a
@@ -38,7 +40,7 @@ public static class DeckSeeder
 
         var problems = new List<string>();
         var seen = new HashSet<(string, string, string)>(); // (main tag, question, answer), ignoring case
-        int decks = 0, cards = 0;
+        int decks = 0, cards = 0, terms = 0;
         foreach (var path in Directory.GetFiles(decksFolder, "*.json").Order(StringComparer.OrdinalIgnoreCase))
         {
             var name = Path.GetFileName(path);
@@ -49,6 +51,7 @@ public static class DeckSeeder
                 var added = await ImportAsync(db, deck, Path.GetDirectoryName(path)!, uploadsFolder, seen, problems, name);
                 decks++;
                 cards += added;
+                terms += await AddGlossaryAsync(db, deck.Glossary, problems, name);
             }
             catch (Exception e) when (e is JsonException or IOException or InvalidDataException or DbUpdateException)
             {
@@ -56,7 +59,7 @@ public static class DeckSeeder
                 problems.Add($"{name}: skipped ({e.Message})");
             }
         }
-        return new SeedResult(true, decks, cards, problems);
+        return new SeedResult(true, decks, cards, problems, terms);
     }
 
     /// <summary>Adds one deck (tags, links, cards); returns how many cards were added.</summary>
@@ -109,6 +112,59 @@ public static class DeckSeeder
             for (var i = 0; i < tagNames.Count; i++)
                 card.CardTags.Add(new CardTag { Tag = await TagAsync(db, tagNames[i]), Position = i });
             db.Cards.Add(card);
+            added++;
+        }
+        await db.SaveChangesAsync();
+        return added;
+    }
+
+    /// <summary>
+    /// Fills an empty glossary from the deck files' "glossary" lists, also when the database already has cards (so a
+    /// database seeded before the glossary existed gets one). Deck files with "seed": false are skipped.
+    /// </summary>
+    public static async Task<SeedResult> SeedGlossaryIfEmptyAsync(AppDbContext db, string decksFolder)
+    {
+        if (await db.Glossary.AnyAsync() || !Directory.Exists(decksFolder)) return new SeedResult(false, 0, 0, []);
+        var problems = new List<string>();
+        int decks = 0, terms = 0;
+        foreach (var path in Directory.GetFiles(decksFolder, "*.json").Order(StringComparer.OrdinalIgnoreCase))
+        {
+            var name = Path.GetFileName(path);
+            try
+            {
+                var deck = JsonSerializer.Deserialize<DeckFile>(await File.ReadAllTextAsync(path), Json);
+                if (deck?.Glossary is not { Count: > 0 } || deck.Seed == false) continue;
+                terms += await AddGlossaryAsync(db, deck.Glossary, problems, name);
+                decks++;
+            }
+            catch (Exception e) when (e is JsonException or IOException or DbUpdateException)
+            {
+                db.ChangeTracker.Clear();
+                problems.Add($"{name}: glossary skipped ({e.Message})");
+            }
+        }
+        return new SeedResult(true, decks, 0, problems, terms);
+    }
+
+    /// <summary>
+    /// Adds the deck's glossary entries that aren't in the glossary yet (the same term in several decks: the first
+    /// one wins, and an entry edited in the app is never overwritten). Returns how many were added.
+    /// </summary>
+    public static async Task<int> AddGlossaryAsync(AppDbContext db, List<GlossaryInput>? entries, List<string> problems, string label)
+    {
+        var known = (await db.Glossary.Select(g => g.Term).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added = 0;
+        foreach (var entry in entries ?? [])
+        {
+            if (GlossaryEndpoints.Validate(entry) is { } errors)
+            {
+                problems.Add($"{label}: glossary entry \"{entry.Term}\" skipped ({errors.Values.First()[0]})");
+                continue;
+            }
+            if (!known.Add(entry.Term!.Trim())) continue;
+            var term = new GlossaryTerm { Term = "", Definition = "" };
+            GlossaryEndpoints.Apply(term, entry);
+            db.Glossary.Add(term);
             added++;
         }
         await db.SaveChangesAsync();

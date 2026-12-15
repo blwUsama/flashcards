@@ -24,6 +24,8 @@ import { GamesService } from './games.service';
 import { balance, interleave, pickDue, shuffle } from './session';
 import { ImageCarousel } from '../images/image-carousel';
 import { TranslatePipe } from '../i18n/i18n';
+import { GlossaryTerm, markTerms } from '../glossary/glossary';
+import { GlossaryService } from '../glossary/glossary.service';
 
 /** Max cards per study session (practice mode has no limit). */
 export const SESSION_SIZE = 10;
@@ -151,6 +153,26 @@ export class Quiz {
     const card = this.current();
     return card?.imagePath ? [card.imagePath, ...(card.moreImagePaths ?? [])] : [];
   });
+  /** Every glossary term; the question's terms are underlined and open a short definition. */
+  private readonly glossary = signal<GlossaryTerm[]>([]);
+  protected readonly questionParts = computed(() =>
+    markTerms(this.current()?.question ?? '', this.glossary()),
+  );
+  /** The definition shown under the question (null = none open). */
+  protected readonly openTerm = signal<GlossaryTerm | null>(null);
+  /** A definition was opened before answering: a hint. A right answer then suggests Hard, and the attempt says so. */
+  protected readonly hinted = signal(false);
+
+  /** Opens (or closes) a term's definition. Before the answer is shown, that counts as a hint. */
+  protected toggleTerm(term: GlossaryTerm) {
+    if (this.openTerm() === term) {
+      this.openTerm.set(null);
+      return;
+    }
+    this.openTerm.set(term);
+    if (!this.revealed()) this.hinted.set(true);
+  }
+
   protected readonly done = computed(
     () => this.session().length > 0 && this.index() >= this.session().length,
   );
@@ -163,6 +185,9 @@ export class Quiz {
     inject(TagsService)
       .list()
       .subscribe({ next: (tags) => this.allTags.set(tags), error: () => {} });
+    inject(GlossaryService)
+      .list()
+      .subscribe({ next: (terms) => this.glossary.set(terms), error: () => {} }); // no glossary: plain questions
     const route = inject(ActivatedRoute);
     const destroyed = takeUntilDestroyed<ParamMap>();
 
@@ -264,9 +289,9 @@ export class Quiz {
     this.verdict.set(false);
   }
 
-  /** The rating to highlight after checking: Good if right, Forgot if wrong. */
+  /** The rating to highlight after checking: Good if right (Hard with a hint), Forgot if wrong. */
   protected readonly suggestedRating = computed<Rating | null>(() =>
-    this.verdict() === null ? null : this.verdict() ? 'good' : 'forgot',
+    this.verdict() === null ? null : !this.verdict() ? 'forgot' : this.hinted() ? 'hard' : 'good',
   );
 
   /** Override when the checker was too strict (e.g. a synonym). */
@@ -280,6 +305,8 @@ export class Quiz {
     this.verdict.set(null);
     this.matchKind.set(null);
     this.checkFailed.set(false);
+    this.openTerm.set(null);
+    this.hinted.set(false);
   }
 
   /** Sets up a session with these cards and starts a game for the active players. */
@@ -350,6 +377,7 @@ export class Quiz {
           correct,
           mode: this.practice() ? 'practice' : 'study',
           gameId: this.gameId,
+          hinted: this.hinted(),
         })
         .subscribe({ error: () => {} }); // stats are best-effort; never block the quiz
     }

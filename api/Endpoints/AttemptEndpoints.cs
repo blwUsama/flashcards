@@ -3,13 +3,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Flashcards.Api.Endpoints;
 
-public record AttemptInput(int? PlayerId, int? CardId, bool? Correct, AttemptMode? Mode, int? GameId = null);
+public record AttemptInput(int? PlayerId, int? CardId, bool? Correct, AttemptMode? Mode, int? GameId = null,
+    bool? Hinted = null);
 
 public static class AttemptEndpoints
 {
     public static void MapAttemptEndpoints(this WebApplication app)
     {
-        // Record one answer: { playerId, cardId, correct, mode: "study" | "practice", gameId? }
+        // Record one answer: { playerId, cardId, correct, mode: "study" | "practice", gameId?, hinted? }
         app.MapPost("/api/attempts", async (AttemptInput input, AppDbContext db) =>
         {
             var errors = new Dictionary<string, string[]>();
@@ -31,6 +32,7 @@ public static class AttemptEndpoints
                 Correct = input.Correct!.Value,
                 Mode = input.Mode!.Value,
                 GameId = input.GameId,
+                Hinted = input.Hinted ?? false,
             };
             db.Attempts.Add(attempt);
             await db.SaveChangesAsync();

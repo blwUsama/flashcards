@@ -35,6 +35,9 @@ namespace Flashcards.Api.Migrations
                     b.Property<int?>("GameId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("Hinted")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Mode")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -169,6 +172,36 @@ namespace Flashcards.Api.Migrations
                     b.HasIndex("PlayerId");
 
                     b.ToTable("GamePlayer");
+                });
+
+            modelBuilder.Entity("Flashcards.Api.Data.GlossaryTerm", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.PrimitiveCollection<string>("Aliases")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Definition")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("InfoUrl")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Term")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Term")
+                        .IsUnique();
+
+                    b.ToTable("Glossary");
                 });
 
             modelBuilder.Entity("Flashcards.Api.Data.Player", b =>

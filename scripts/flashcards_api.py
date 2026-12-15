@@ -66,6 +66,28 @@ class Api:
     def update_card(self, card_id, card):
         return self.call("PUT", f"/api/cards/{card_id}", card)
 
+    # ---- glossary ----
+
+    def glossary(self):
+        return self.call("GET", "/api/glossary")
+
+    def add_glossary(self, entries):
+        """Adds the entries whose term isn't in the glossary yet (existing ones, maybe edited in the app, are kept).
+        Returns how many were added."""
+        known = {g["term"].lower() for g in self.glossary()}
+        added = 0
+        for entry in entries or []:
+            name = (entry.get("term") or "").strip()
+            if not name or name.lower() in known:
+                continue
+            self.call("POST", "/api/glossary", {
+                "term": name, "definition": entry.get("definition", ""),
+                "aliases": entry.get("aliases", []), "infoUrl": entry.get("infoUrl"),
+            })
+            known.add(name.lower())
+            added += 1
+        return added
+
     def upload(self, data: bytes, filename: str):
         """Uploads image bytes; returns the image path to put on a card."""
         boundary = uuid.uuid4().hex

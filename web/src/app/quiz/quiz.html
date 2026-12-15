@@ -258,7 +258,43 @@
         }
       }
       @if (card.question) {
-        <p class="mt-2 text-2xl font-medium break-words">{{ card.question }}</p>
+        <p class="mt-2 text-2xl font-medium break-words" id="question">
+          @for (part of questionParts(); track $index) {
+            @if (part.term; as term) {
+              <button
+                type="button"
+                (click)="toggleTerm(term)"
+                (pointerdown)="$event.stopPropagation()"
+                class="term cursor-help underline decoration-dotted decoration-2 underline-offset-4 hover:text-blue-700"
+                [class.text-blue-700]="openTerm() === term"
+                [attr.aria-expanded]="openTerm() === term"
+                [title]="(revealed() ? 'Definition' : 'Definition (counts as a hint)') | t"
+              >{{ part.text }}</button>
+            } @else {<span>{{ part.text }}</span>}
+          }
+        </p>
+      }
+      @if (openTerm(); as term) {
+        <div
+          id="definition"
+          class="mx-auto mt-3 max-w-prose rounded-md bg-sky-50 px-3 py-2 text-left text-sm text-gray-700"
+        >
+          <strong>{{ term.term }}</strong> — {{ term.definition }}
+          @if (term.infoUrl) {
+            <a
+              [href]="term.infoUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="ml-1 whitespace-nowrap text-blue-600 hover:underline"
+              >{{ 'Read more ↗' | t }}</a
+            >
+          }
+        </div>
+      }
+      @if (hinted()) {
+        <p class="mt-2 text-xs font-medium text-amber-700" id="hintUsed">
+          💡 {{ 'hint used' | t }}
+        </p>
       }
 
       @if (revealed()) {

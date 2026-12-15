@@ -27,6 +27,8 @@ export class PlayersService {
     correct: boolean;
     mode: AttemptMode;
     gameId?: number | null;
+    /** A glossary definition was opened before answering. */
+    hinted?: boolean;
   }) {
     return this.http.post('/api/attempts', attempt);
   }

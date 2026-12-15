@@ -133,4 +133,47 @@ public sealed class DeckSeederTests : IDisposable
         Assert.Contains(result.Problems, p => p.Contains("loop"));
         Assert.Single(db.TagParents);
     }
+
+    [Fact]
+    public async Task Seeds_the_glossary_with_the_cards_first_copy_of_a_term_wins()
+    {
+        Deck("a.json", """
+            { "tag": "AVD", "cards": [ { "question": "What is a host pool?", "answer": "VMs" } ],
+              "glossary": [
+                { "term": " Host pool ", "aliases": ["host pools", "", "HOST POOL"], "definition": " A group of VMs. ",
+                  "infoUrl": "https://learn.microsoft.com/azure/virtual-desktop/terminology" },
+                { "term": "Bad", "definition": "" },
+                { "term": "Bad link", "definition": "x", "infoUrl": "javascript:alert(1)" } ] }
+            """);
+        Deck("b.json", """{ "tag": "More", "cards": [], "glossary": [ { "term": "host pool", "definition": "Other." } ] }""");
+
+        var result = await Seed();
+
+        Assert.Equal(1, result.Terms);
+        var term = Assert.Single(db.Glossary.AsNoTracking());
+        Assert.Equal(("Host pool", "A group of VMs."), (term.Term, term.Definition));
+        Assert.Equal(["host pools"], term.Aliases); // blanks and the term itself dropped
+        Assert.Equal(2, result.Problems.Count(p => p.Contains("glossary entry")));
+    }
+
+    [Fact]
+    public async Task An_empty_glossary_is_filled_even_when_the_database_has_cards()
+    {
+        db.Cards.Add(new Card { Question = "Old", Answer = "Card" });
+        await db.SaveChangesAsync();
+        Deck("a.json", """{ "tag": "AVD", "cards": [], "glossary": [ { "term": "Gateway", "definition": "Relays traffic." } ] }""");
+        Deck("example.json", """{ "tag": "Example", "seed": false, "cards": [], "glossary": [ { "term": "Sample", "definition": "x" } ] }""");
+
+        Assert.False((await Seed()).Seeded); // cards exist: no card seed
+        var result = await DeckSeeder.SeedGlossaryIfEmptyAsync(db, Decks);
+
+        Assert.Equal(1, result.Terms);
+        Assert.Equal(["Gateway"], db.Glossary.Select(g => g.Term));
+
+        // Once it has entries it's left alone, so edits and deletions in the app stick.
+        db.Glossary.Single().Definition = "Edited.";
+        await db.SaveChangesAsync();
+        Assert.False((await DeckSeeder.SeedGlossaryIfEmptyAsync(db, Decks)).Seeded);
+        Assert.Equal("Edited.", db.Glossary.AsNoTracking().Single().Definition);
+    }
 }

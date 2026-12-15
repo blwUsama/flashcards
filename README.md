@@ -99,6 +99,17 @@ connect), DS Shortpath (UDP, STUN/TURN/ICE, ports and ranges), required endpoint
 troubleshooting. Each topic has its own tag (e.g. `DS Shortpath (UDP)`), and every card links to the Microsoft Learn
 page it comes from. Facts checked against Microsoft Learn in December 2026 (RDP is now branded Direct Stream).
 
+## Glossary (terms in questions)
+
+Terms from the glossary are underlined in quiz questions; tap one for a short definition and a "Read more" link.
+Opening one **before** answering counts as a hint: a right answer then suggests *Hard* instead of *Good*, and the
+answer is saved with `hinted`. After answering, definitions are free. Edit terms on the **Glossary** page.
+
+Deck files carry definitions in a `"glossary"` list (`term`, optional `aliases`, `definition`, optional `infoUrl`);
+the AVD decks have one. An empty glossary is filled from the deck files when the API starts, also in a database that
+already has cards. `import_deck.py` adds terms that are missing (never overwriting your edits), and
+`export_decks.py` writes each deck the terms its questions use.
+
 ## Import a JSON deck
 
 ```

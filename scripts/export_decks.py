@@ -5,7 +5,8 @@ Export the cards of a running app as deck files, so they can be committed and se
 One deck per main tag (a card's first tag): decks/<main-tag>.json with the main tag's parents, the links between all
 the other tags the cards use (up to the top, so the tag graph comes back the same), and every card's question, answer,
 other tags, notes, info link, image credit and images. Images are downloaded into media/exported/<deck>/ and
-referenced relative to the deck file. Review progress, players and stats are not exported (they stay per machine).
+referenced relative to the deck file. Glossary entries go into every deck whose questions use them (as the quiz
+matches them). Review progress, players and stats are not exported (they stay per machine).
 
 Existing deck files are left alone unless you pass --force. A fresh database loads every deck in decks/ on its
 first start (and import_deck.py can load them into an existing one); cards already there are skipped.
@@ -48,6 +49,7 @@ def main():
     by_id = {t["id"]: t for t in tags}
     by_name = {t["name"].lower(): t for t in tags}
     cards = api.cards()
+    glossary = api.glossary()
 
     decks = {}
     for card in cards:
@@ -69,6 +71,9 @@ def main():
             skipped += 1
             continue
         deck = build_deck(main_tag, deck_cards, by_id, by_name, api, path.parent, args.media / slug(main_tag), args.dry_run)
+        used = terms_used(deck_cards, glossary)
+        if used:
+            deck["glossary"] = used
         images = sum(1 for c in deck["cards"] if c.get("image"))
         print(f"  + {path.name}: {len(deck['cards'])} cards, {images} with images")
         if not args.dry_run:
@@ -120,6 +125,24 @@ def build_deck(main_tag, cards, by_id, by_name, api, deck_dir, media_dir, dry_ru
             out["imageCredit"] = card["imageCredit"]
         deck["cards"].append(out)
     return deck
+
+
+def terms_used(cards, glossary):
+    """The glossary entries whose term or an alias appears in a question: whole word, ignoring case, plural "s" ok."""
+    questions = [c.get("question") or "" for c in cards]
+    used = []
+    for g in sorted(glossary, key=lambda g: g["term"].lower()):
+        names = [n for n in [g["term"], *(g.get("aliases") or [])] if n.strip()]
+        pattern = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(n.strip()) for n in names) + r")s?(?!\w)", re.IGNORECASE)
+        if any(pattern.search(q) for q in questions):
+            entry = {"term": g["term"]}
+            if g.get("aliases"):
+                entry["aliases"] = g["aliases"]
+            entry["definition"] = g["definition"]
+            if g.get("infoUrl"):
+                entry["infoUrl"] = g["infoUrl"]
+            used.append(entry)
+    return used
 
 
 def save_image(api, image_path, media_dir, base, used_names, deck_dir, dry_run):

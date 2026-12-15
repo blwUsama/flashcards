@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<TagParent> TagParents => Set<TagParent>();
     public DbSet<CardTag> CardTags => Set<CardTag>();
+    public DbSet<GlossaryTerm> Glossary => Set<GlossaryTerm>();
 
     /// <summary>Cards with their tags loaded (so Card.Tags is filled in).</summary>
     public IQueryable<Card> CardsWithTags() => Cards.Include(c => c.CardTags).ThenInclude(ct => ct.Tag);
@@ -33,6 +34,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<CardTag>().HasOne(ct => ct.Tag).WithMany().HasForeignKey(ct => ct.TagId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<GlossaryTerm>().Property(g => g.Term).UseCollation("NOCASE");
+        modelBuilder.Entity<GlossaryTerm>().HasIndex(g => g.Term).IsUnique();
 
         modelBuilder.Entity<Player>().HasIndex(p => p.Name).IsUnique();
         // Attempts belong to a player and a card; deleting either deletes its attempts.

@@ -11,6 +11,11 @@ export const routes: Routes = [
   // Loaded on demand: only needed when managing tags, keeps the first load small.
   { path: 'tags', loadComponent: () => import('./tags/tags-page').then((m) => m.TagsPage) },
   { path: 'quiz', component: Quiz },
+  // Loaded on demand: only needed when editing definitions.
+  {
+    path: 'glossary',
+    loadComponent: () => import('./glossary/glossary-page').then((m) => m.GlossaryPage),
+  },
   { path: 'players', component: PlayersPage },
   { path: 'stats', component: StatsPage },
   // Loaded on demand: brings the SignalR client, only needed for online matches.

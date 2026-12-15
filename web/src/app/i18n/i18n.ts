@@ -86,6 +86,11 @@ const RO: Record<string, string> = {
   'word order': 'altă ordine a cuvintelor',
   'small typo': 'mică greșeală de tastare',
   'Could not check your answer. Try again.': 'Nu s-a putut verifica răspunsul. Încearcă din nou.',
+  Glossary: 'Glosar',
+  Definition: 'Definiție',
+  'Definition (counts as a hint)': 'Definiție (contează ca indiciu)',
+  'Read more ↗': 'Citește mai mult ↗',
+  'hint used': 'indiciu folosit',
 };
 
 const DICTIONARIES: Record<Lang, Record<string, string>> = { en: {}, ro: RO };
